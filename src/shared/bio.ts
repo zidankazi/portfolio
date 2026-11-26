@@ -1,4 +1,4 @@
-import type {Track} from './spotify.ts';
+import type {Track} from './track.ts';
 import {playingMarkup} from './playing.ts';
 
 export type BioTrack = Pick<Track,'title' | 'artist' | 'isPlaying' | 'albumArt'>;

@@ -1,6 +1,6 @@
 import {mountScene} from './scene.js';
-import type {Track} from './spotify.js';
-import {mountProjectPreviews} from './projects.js';
+import type {Track} from '../shared/track.js';
+import {mountProjectPreviews} from './project-previews.js';
 import {mountTicker} from './ticker.js';
 import {mountPaintingGallery} from './painting-gallery.js';
 

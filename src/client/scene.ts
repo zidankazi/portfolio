@@ -1,8 +1,8 @@
 // Canvas composition adapted from Illustrated Manuscript (ISC).
 // The portfolio below this surface uses ordinary browser layout and links.
 import {prepareRichInline,layoutNextRichInlineLineRange,materializeRichInlineLineRange,measureRichInlineStats} from '@chenglou/pretext/rich-inline';
-import {biographyBlocks,biographyInline,biographyMarkup,type BioTrack,type BioImage} from './bio.ts';
-import {playbackBars} from './playing.ts';
+import {biographyBlocks,biographyInline,biographyMarkup,type BioTrack,type BioImage} from '../shared/bio.ts';
+import {playbackBars} from '../shared/playing.ts';
 import {mountDragonLayer} from './dragon-layer.ts';
 import {createTextMotion} from './text-motion.ts';
 import {mountCalendarEffects} from './calendar-effects.ts';

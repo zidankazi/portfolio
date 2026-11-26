@@ -1,12 +1,5 @@
-export type Track = {
-  title: string | null;
-  artist?: string;
-  url?: string;
-  albumArt?: string | null;
-  isPlaying: boolean;
-  progressMs?: number | null;
-  durationMs?: number | null;
-};
+import type {Track} from '../shared/track.js';
+
 type Credentials = {id: string; secret: string; refresh: string};
 type ObjectValue = Record<string, unknown>;
 const object = (value: unknown): ObjectValue => value !== null && typeof value === 'object' ? value as ObjectValue : {};

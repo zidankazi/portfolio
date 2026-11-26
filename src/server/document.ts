@@ -1,6 +1,6 @@
-import {projects,type Project} from './data.js';
-import {biographyBlocks,biographyMarkup} from './bio.js';
-import {paintings,paintingImage,paintingThumbnail} from './paintings.js';
+import {projects,type Project} from '../shared/projects.js';
+import {biographyBlocks,biographyMarkup} from '../shared/bio.js';
+import {paintings,paintingImage,paintingThumbnail} from '../shared/paintings.js';
 
 export const siteUrl='https://www.zidankazi.com/';
 

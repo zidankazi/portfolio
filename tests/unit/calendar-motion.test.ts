@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bodyRipple,flameHeat,restingDot,stepCalendarDot} from '../src/manuscript/calendar-motion.ts';
+import {bodyRipple,flameHeat,restingDot,stepCalendarDot} from '../../src/client/calendar-motion.ts';
 
 test('the body nudges nearby dots outward while distant dots stay in their cells',()=>{
   const body=[{x:0,y:0,width:20,angle:0},{x:60,y:0,width:20,angle:0}];

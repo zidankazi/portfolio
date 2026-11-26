@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createTextMotion} from '../src/manuscript/text-motion.ts';
+import {createTextMotion} from '../../src/client/text-motion.ts';
 
 test('content groups ease together and retarget from their current position',()=>{
   const motion=createTextMotion();

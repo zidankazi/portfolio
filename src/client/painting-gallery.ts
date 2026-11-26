@@ -1,4 +1,4 @@
-import {paintings, paintingImage} from './paintings.js';
+import {paintings, paintingImage} from '../shared/paintings.js';
 
 export function mountPaintingGallery() {
   const gallery = document.querySelector<HTMLElement>('.painting-gallery');

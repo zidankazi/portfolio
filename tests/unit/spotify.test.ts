@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SpotifyClient, decodeTrack} from '../src/manuscript/spotify.ts';
+import {SpotifyClient, decodeTrack} from '../../src/server/spotify.ts';
 
 const item={name:'A song', artists:[{name:'An artist'}], album:{images:[{url:'https://example.com/album.webp'}]}, external_urls:{spotify:'https://open.spotify.com/track/example'}, duration_ms:120000};
 const credentials={id:'test',secret:'test',refresh:'test'};

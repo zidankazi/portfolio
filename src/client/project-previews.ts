@@ -1,4 +1,4 @@
-import {projects} from './data.ts';
+import {projects} from '../shared/projects.ts';
 
 export function mountProjectPreviews():void {
   const list=document.querySelector<HTMLElement>('.project-list');

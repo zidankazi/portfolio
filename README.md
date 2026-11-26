@@ -58,6 +58,14 @@ It is not covered by the reference’s ISC license. Portfolio text retains
 IM Fell English. Source and artwork credits are in `public/manuscript/NOTICE.txt`;
 font notices are in `public/fonts/`.
 
+## Repository layout
+
+- `src/client` contains the browser entry point, styles, and interactions.
+- `src/server` contains the HTTP entry point, HTML rendering, routes, and Spotify client.
+- `src/shared` contains portfolio content and types used by both.
+- `public` contains the artwork, fonts, and project media served by the site.
+- `tests` contains the unit and Chrome browser suites. `scripts` contains build and development tooling.
+
 `npm run dev` starts the site on port 3000. `npm run build` creates the Node server
 and Vercel Build Output. `npm run check`, `npm run lint`, and `npm test` check the
 active app. For browser tests, start `npm run dev -- --port 3001`, then run

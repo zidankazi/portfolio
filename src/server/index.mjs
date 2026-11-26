@@ -2,9 +2,9 @@ import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
-import {response} from '../src/manuscript/server.ts';
-import assets from '../dist/assets.json' with {type:'json'};
-import {SpotifyClient} from '../src/manuscript/spotify.ts';
+import assets from '../../dist/assets.json' with {type:'json'};
+import {response} from './routes.ts';
+import {SpotifyClient} from './spotify.ts';
 
 const client=new SpotifyClient({id:process.env.SPOTIFY_CLIENT_ID??'',secret:process.env.SPOTIFY_CLIENT_SECRET??'',refresh:process.env.SPOTIFY_REFRESH_TOKEN??''});
 

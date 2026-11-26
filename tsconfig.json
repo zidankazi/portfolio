@@ -5,5 +5,5 @@
     "strict": true, "allowJs": true, "noEmit": true, "skipLibCheck": true,
     "allowImportingTsExtensions": true, "noUnusedLocals": true, "noUnusedParameters": true
   },
-  "include": ["src/manuscript/**/*.ts", "test/manuscript*.ts"]
+  "include": ["src/**/*.ts", "tests/unit/**/*.ts"]
 }

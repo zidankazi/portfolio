@@ -34,7 +34,7 @@ function fingerprint(path) {
 function remember(path) {
   fingerprints.set(path,fingerprint(path));
 }
-const directories=['src/manuscript','runtime','scripts'];
+const directories=['src','scripts'];
 function collect(path) {
   for(const entry of readdirSync(path,{withFileTypes:true})) {
     const file=join(path,entry.name);

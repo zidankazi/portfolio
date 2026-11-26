@@ -7,9 +7,9 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs && node scripts/build-vercel.mjs",
     "start": "node dist/server.mjs",
-    "lint": "npm run check && eslint scripts runtime e2e *.mjs",
+    "lint": "npm run check && eslint scripts src/server/*.mjs tests/e2e *.mjs",
     "check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test test/manuscript*.ts",
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
