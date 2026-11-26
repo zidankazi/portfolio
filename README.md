@@ -75,6 +75,3 @@ Unknown page URLs redirect home. Missing files and API routes retain a 404 respo
 Spotify uses `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and
 `SPOTIFY_REFRESH_TOKEN` server environment variables. GitHub contributions use
 the existing public endpoint. Credentials never enter the browser bundle.
-
-The previous Gleam implementation remains in `src/` for reference and is not part
-of the current build. `npm run test:gleam` runs its unit tests separately.

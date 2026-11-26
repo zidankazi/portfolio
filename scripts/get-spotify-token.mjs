@@ -2,10 +2,12 @@
 /** Reconnect Spotify: node scripts/get-spotify-token.mjs */
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile, writeFile, chmod } from 'node:fs/promises';
-import nextEnv from '@next/env';
 
-nextEnv.loadEnvConfig(process.cwd());
+for (const envFile of ['.env.local', '.env']) {
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+}
 const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
 const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
 // Must match the Portfolio API app's registered redirect URI exactly.

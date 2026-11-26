@@ -6,9 +6,6 @@ node_modules
 certificates
 /.claude/
 
-# Gleam build output and downloaded dependencies
-/build/
-
 /dist/
 /.vercel/
 /test-results/

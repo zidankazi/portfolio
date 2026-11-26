@@ -17,9 +17,3 @@ export const projects: Project[] = [
   {title: 'sage', description: "iMessage supercharged with xAI's Grok, bringing live internet access to your group chats.", links: [{label: 'github', href: 'https://github.com/zidankazi/sage'}], preview: '/projects/sage-thinking-poster.webp', motion: {type: 'video', src: '/projects/sage-thinking.mp4'},previewSize:{width:220,height:360}},
   {title: 'orbital', description: 'real-time satellite tracker for the terminal. renders earth as a 3d ascii globe and tracks satellites utilizing live sgp4 mechanics.', links: [{label: 'github', href: 'https://github.com/zidankazi/orbital'}], preview: '/projects/orbital.webp', motion: {type: 'gif', src: '/projects/orbital.gif'}},
 ];
-
-export const studioSites = [
-  {name: 'OMU', href: 'https://omu.food/', image: '/studio/omu-page.webp'},
-  {name: 'Relic', href: 'https://tryrelic.io/', image: '/studio/relic.webp'},
-  {name: 'Mille Works', href: 'https://noble-square-275817.framer.app/', image: '/studio/mille-works-page.webp'},
-];
