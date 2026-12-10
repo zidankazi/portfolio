@@ -523,7 +523,7 @@ a.peek {
 .tiles {
   position: absolute;
   left: -122px;
-  top: -76px;
+  top: -58px;
   width: 520px;
   height: auto;
   max-width: none;
@@ -604,31 +604,6 @@ a.peek {
     opacity: 0;
   }
 }
-.place {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px 11px;
-}
-.place-text {
-  display: flex;
-  flex-direction: column;
-}
-.place-name {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: #000;
-}
-.place-sub,
-.place-time {
-  font-size: 13px;
-  line-height: 18px;
-  color: #8e8e93;
-}
-
 /* logos ride along with their words; on hover the words take the game's color and the logo nods */
 .logo-word {
   white-space: nowrap;

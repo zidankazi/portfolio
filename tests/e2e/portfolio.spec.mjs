@@ -47,12 +47,12 @@ test('words with cards open them on hover and focus',async({page},info)=>{
   if(info.project.name==='desktop') {
     await page.hover('[data-peek="map"]');
     await expect(card).toHaveClass(/on/);
-    await expect(card).toContainText('Hoboken, New Jersey');
+    await expect(card.locator('.map')).toBeVisible();
     await page.mouse.move(5,5);
     await expect(card).not.toHaveClass(/on/);
   }
   await page.locator('[data-peek="map"]').focus();
-  await expect(card).toContainText('Hoboken, New Jersey');
+  await expect(card.locator('.map')).toBeVisible();
   await expect(page.locator('.logo-word')).toHaveCount(2);
   await page.keyboard.press('Escape');
   await expect(card).not.toHaveClass(/on/);
