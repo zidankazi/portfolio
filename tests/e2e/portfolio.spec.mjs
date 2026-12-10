@@ -200,6 +200,7 @@ test('the page and text profile work without JavaScript',async({browser,request,
   await page.goto(baseURL+'/projects');
   await expect(page.getByRole('link',{name:'Relic',exact:true})).toHaveAttribute('href','https://tryrelic.io');
   expect((await request.get('/projects/',{maxRedirects:0})).headers().location).toBe('/projects');
+  expect((await request.get('/inkling/',{maxRedirects:0})).headers().location).toBe('https://www.zidankazi.com/inkling/');
   expect((await (await request.get('/manifest.webmanifest')).json()).name).toBe('Zidan Kazi');
   const video=await request.get('/projects/roster-demo.mp4',{headers:{Range:'bytes=0-100'}});expect(video.status()).toBe(206);
   await page.goto(baseURL+'/profile');
