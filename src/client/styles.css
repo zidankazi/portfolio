@@ -484,7 +484,7 @@ a.peek {
   height: 172px;
   border-radius: 9px;
   overflow: hidden;
-  background: #eef0f4;
+  background: #2b2f36;
   isolation: isolate;
 }
 /* the map is cropped around downtown and settles in as the card opens */
@@ -503,8 +503,7 @@ a.peek {
 }
 @keyframes settle {
   from {
-    scale: 1.14;
-    filter: blur(1.5px);
+    scale: 1.1;
   }
 }
 .map::after {
@@ -512,7 +511,6 @@ a.peek {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(ellipse at center, transparent 55%, rgb(255 255 255 / 0.45));
   box-shadow: inset 0 0 0 1px var(--hair);
   pointer-events: none;
 }
