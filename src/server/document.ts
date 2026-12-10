@@ -1,8 +1,11 @@
 import {projects} from '../shared/projects.js';
 import {about,outside,story,work} from '../shared/bio.js';
+import {longDate,type Post} from '../shared/writing.js';
+import writing from '../../dist/writing.json' with {type:'json'};
 
 export const siteUrl='https://www.zidankazi.com/';
-const description='Zidan Kazi studies Computer Science and Math at Stevens. Projects, work, and links.';
+export const posts=writing as Post[];
+const blurb='Zidan Kazi studies Computer Science and Math at Stevens. Writing, projects, and links.';
 
 export function llmsText():string {
   return `# Zidan Kazi
@@ -12,7 +15,7 @@ export function llmsText():string {
 ## Portfolio
 
 - [Profile and projects](${siteUrl}profile.md): Biography, work, project descriptions, and project links in Markdown. Generated from the same content as the website.
-
+${posts.length ? `- [Writing](${siteUrl}writing): Posts, newest first. Feed at ${siteUrl}writing/feed.xml.\n` : ''}
 ## Optional
 
 - [Website](${siteUrl}): The portfolio.
@@ -27,11 +30,12 @@ export function profileMarkdown():string {
     const links=[`[Open](${absolute(project.href)})`,...(project.code ? [`[Code](${project.code})`] : [])];
     return `### ${project.title}\n\n${project.description}\n\n${links.join(' / ')}`;
   }).join('\n\n');
-  return `# Zidan Kazi\n\n${story.join('\n\n')}\n\n${outside}\n\n## Projects\n\n${list}\n\n## Contact\n\n[Email](mailto:hi@zidankazi.com) / [GitHub](https://github.com/zidankazi)\n`;
+  const essays=posts.length ? `\n\n## Writing\n\n${posts.map(post=>`- [${post.title}](${siteUrl}writing/${post.slug}) (${post.date})`).join('\n')}` : '';
+  return `# Zidan Kazi\n\n${story.join('\n\n')}\n\n${outside}\n\n## Projects\n\n${list}${essays}\n\n## Contact\n\n[Email](mailto:hi@zidankazi.com) / [GitHub](https://github.com/zidankazi)\n`;
 }
 
 function readerLinks():string {
-  return `<link rel="describedby" type="text/plain" href="${siteUrl}llms.txt"><link rel="alternate" type="text/markdown" href="${siteUrl}profile.md" title="Portfolio in Markdown">`;
+  return `<link rel="describedby" type="text/plain" href="${siteUrl}llms.txt"><link rel="alternate" type="text/markdown" href="${siteUrl}profile.md" title="Portfolio in Markdown"><link rel="alternate" type="application/rss+xml" href="${siteUrl}writing/feed.xml" title="Zidan Kazi">`;
 }
 
 function structuredData():string {
@@ -64,47 +68,96 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]!));
 }
 
-// typographer's apostrophes and quotes, done once here so the data stays plain
+// typographer's apostrophes, done here so the data stays plain
 const curly=(value:string)=>value.replace(/(\w)'(\w)/g,'$1’$2').replace(/ '(\d)/g,' ’$1').replace(/'/g,'’');
 const text=(value:string)=>escapeHtml(curly(value)).replace(/ KB/g,'&nbsp;KB').replace(/ &amp; /g,'&nbsp;&amp;&nbsp;');
 
 const link=(href:string,label:string,className='')=>{
-  const outside=/^https?:/.test(href);
-  return `<a${className ? ` class="${className}"` : ''} href="${escapeHtml(href)}"${outside ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;
+  const away=/^https?:/.test(href);
+  return `<a${className ? ` class="${className}"` : ''} href="${escapeHtml(href)}"${away ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;
 };
 
 function section(index:number,label:string,body:string,id=label.toLowerCase()):string {
   return `<section class="row" id="${id}" style="--i:${index}" aria-labelledby="${id}-label"><h2 id="${id}-label">${label}</h2><div class="cell">${body}</div></section>`;
 }
 
+// each letter floats on its own beat; screen readers get the plain name
+function wave(name:string):string {
+  let n=0;
+  return `<span aria-hidden="true">${name.split(' ').map(word=>`<span class="word">${[...word].map(char=>`<span class="ch" style="--c:${n++}"><span>${char}</span></span>`).join('')}</span>`).join(' ')}</span>`;
+}
+
+// a word with a small card that opens on hover or focus
+const peek=(kind:string,label:string,href?:string)=>href
+  ? `<a class="peek" data-peek="${kind}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`
+  : `<span class="peek" data-peek="${kind}" tabindex="0">${label}</span>`;
+
+const templates=`<template id="peek-map"><div class="map"><img src="/peek/hoboken.webp" alt="" width="320" height="160"><span class="ping"></span><img class="me" src="/avatar-small.webp" alt="" width="36" height="36"></div><p class="peek-caption">Hoboken, NJ</p></template><template id="peek-league"><div class="emblem"><img src="/peek/league.png" alt="" width="46" height="48"></div><p class="peek-caption">League of Legends</p></template><template id="peek-cs2"><div class="emblem"><img src="/peek/cs2.jpg" alt="" width="48" height="48"></div><p class="peek-caption">Counter-Strike 2</p></template>`;
+
 function home():string {
   const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span><span class="end">${role.role}</span>${role.detail ? `<span class="detail" aria-label="Clients">${text(role.detail)}</span>` : ''}</li>`).join('');
-  const list=projects.map((project,index)=>`<li class="item" data-project="${index}"><span class="name">${link(project.href,text(project.title))}<span class="note">, ${text(project.blurb)}</span></span>${project.code ? link(project.code,'code','end') : `<span class="end" aria-hidden="true"></span>`}</li>`).join('');
-  return `<header class="top" style="--i:0"><h1>Zidan Kazi</h1><p class="clock" aria-label="Local time in Hoboken"><span>Hoboken</span> <time id="clock" datetime="">--:--</time></p></header>
-${section(1,'About',`<p>${text(about)}</p>`)}
+  return `<h1 class="title name" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
+<div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I live in ${peek('map','Hoboken','https://maps.apple.com/?q=Hoboken,%20NJ')}, New&nbsp;Jersey.</p></div>
 ${section(2,'Work',`<ul class="list">${roles}</ul>`)}
-${section(3,'Projects',`<ul class="list projects">${list}</ul>`)}
-${section(4,'Outside',`<p class="soft">${text(outside)}</p>`)}
-${section(5,'Activity',`<div id="github-activity" aria-label="GitHub contributions" aria-busy="true">${calendarSkeleton()}</div>`)}
-${section(6,'Listening',`<p id="now-playing" class="listening" aria-live="polite"><span class="soft">Checking Spotify…</span></p>`)}
-${section(7,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, @zidankazi</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, zidankazi</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true">Copied</span></button></span></span></li></ul>`)}`;
+${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${peek('league','League of Legends')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${peek('cs2','CS2 skins')}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
+${section(4,'Listening',`<div id="now-playing" class="listening" aria-live="polite"><p class="soft">I listen to a lot of music.</p></div>`)}
+${section(5,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, @zidankazi</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, zidankazi</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true">Copied</span></button></span></span></li></ul>`)}
+${templates}`;
 }
 
-function calendarSkeleton():string {
-  return `<div class="calendar-scroll"><div class="calendar-grid calendar-skeleton" aria-hidden="true">${'<span></span>'.repeat(371)}</div></div><p class="calendar-caption soft">&nbsp;</p>`;
+function projectsPage():string {
+  const list=projects.map((project,index)=>`<li class="item" data-project="${index}"><span class="name">${link(project.href,text(project.title))}<span class="note">, ${text(project.blurb)}</span></span>${project.code ? link(project.code,'code','end') : `<span class="end" aria-hidden="true"></span>`}</li>`).join('');
+  return `<h1 class="title" style="--i:0">Projects</h1>
+<div class="rise" style="--i:1"><ul class="list projects">${list}</ul></div>
+${section(2,'Activity',`<div id="github-activity" aria-label="GitHub contributions" aria-busy="true"><div class="calendar-scroll"><div class="calendar-grid calendar-skeleton" aria-hidden="true">${'<span></span>'.repeat(371)}</div></div><p class="calendar-caption soft">&nbsp;</p></div>`)}`;
 }
 
-const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
+function writingPage():string {
+  const list=posts.map(post=>`<li class="item"><span class="name">${link('/writing/'+post.slug,escapeHtml(post.title))}${post.draft ? '<span class="draft">draft</span>' : ''}</span><time class="end" datetime="${post.date}">${longDate(post.date)}</time></li>`).join('');
+  return `<h1 class="title" style="--i:0">Writing</h1>
+<div class="rise" style="--i:1">${posts.length ? `<ul class="list posts">${list}</ul>` : '<p class="soft">Nothing here yet.</p>'}</div>`;
+}
 
-export function document(script: string, stylesheet: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><title>Zidan Kazi</title><meta name="description" content="${description}"><link rel="canonical" href="${siteUrl}"><link rel="alternate" type="text/html" href="${siteUrl}profile" title="Text portfolio">${readerLinks()}${structuredData()}<meta property="og:title" content="Zidan Kazi"><meta property="og:description" content="${description}"><meta property="og:type" content="website"><meta property="og:url" content="${siteUrl}"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fonts}"><link rel="stylesheet" href="${stylesheet}"><script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')</script><script type="module" src="${script}"></script></head><body><main>${home()}</main></body></html>`;
+function postPage(post:Post):string {
+  const index=posts.indexOf(post), newer=posts[index-1], older=posts[index+1];
+  const pager=newer || older ? `<nav class="pager rise" style="--i:2" aria-label="More writing">${older ? `<a href="/writing/${older.slug}" rel="prev"><span class="soft">Older</span>${escapeHtml(older.title)}</a>` : '<span></span>'}${newer ? `<a href="/writing/${newer.slug}" rel="next"><span class="soft">Newer</span>${escapeHtml(newer.title)}</a>` : ''}</nav>` : '';
+  return `<article><header class="post-head rise" style="--i:0"><h1 class="title">${escapeHtml(post.title)}</h1><p class="meta"><time datetime="${post.date}">${longDate(post.date)}</time><span aria-hidden="true">·</span>${post.minutes} min read${post.draft ? '<span class="draft">draft</span>' : ''}</p></header><div class="prose rise" style="--i:1">${post.html}</div></article>${pager}`;
+}
+
+const pages=[['/','About'],['/writing','Writing'],['/projects','Projects']] as const;
+const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Newsreader:ital,opsz,wght@1,6..72,400..500&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
+
+// the intro animation plays once per visit; moving between pages crossfades instead
+const boot=`<script>(()=>{const h=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;
+
+function shell(path:string,title:string,description:string,body:string,script:string,stylesheet:string):string {
+  const canonical=siteUrl+path.slice(1);
+  const nav=pages.map(([href,label])=>{
+    const here=href==='/' ? path==='/' : path===href || path.startsWith(href+'/');
+    return `<a href="${href}"${here ? ` aria-current="${path===href ? 'page' : 'true'}"` : ''}>${here ? '<span class="dot" aria-hidden="true"></span>' : ''}${label}</a>`;
+  }).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><title>${title}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${canonical}">${path==='/' ? `<link rel="alternate" type="text/html" href="${siteUrl}profile" title="Text portfolio">${structuredData()}` : ''}${readerLinks()}<meta property="og:title" content="${title}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:type" content="${path.startsWith('/writing/') ? 'article' : 'website'}"><meta property="og:url" content="${canonical}"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fonts}"><link rel="stylesheet" href="${stylesheet}">${boot}<script type="module" src="${script}"></script></head><body><div class="shell"><nav class="nav" aria-label="Pages"><div class="links">${nav}</div><p class="clock" title="Local time in Hoboken"><time id="clock">&nbsp;</time></p></nav><main>${body}</main></div></body></html>`;
+}
+
+export function page(path:string,script:string,stylesheet:string):string | null {
+  if (path==='/') return shell(path,'Zidan Kazi',blurb,home(),script,stylesheet);
+  if (path==='/projects') return shell(path,'Projects · Zidan Kazi','Things Zidan Kazi has built.',projectsPage(),script,stylesheet);
+  if (path==='/writing') return shell(path,'Writing · Zidan Kazi','Writing by Zidan Kazi.',writingPage(),script,stylesheet);
+  const post=posts.find(post=>'/writing/'+post.slug===path);
+  if (post) return shell(path,`${escapeHtml(post.title)} · Zidan Kazi`,post.description || post.title,postPage(post),script,stylesheet);
+  return null;
+}
+
+export function feed():string {
+  const items=posts.filter(post=>!post.draft).map(post=>`<item><title>${escapeHtml(post.title)}</title><link>${siteUrl}writing/${post.slug}</link><guid>${siteUrl}writing/${post.slug}</guid><pubDate>${new Date(post.date+'T12:00:00Z').toUTCString()}</pubDate>${post.description ? `<description>${escapeHtml(post.description)}</description>` : ''}</item>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Zidan Kazi</title><link>${siteUrl}writing</link><description>Writing by Zidan Kazi.</description>${items}</channel></rss>\n`;
 }
 
 // plain html for readers that skip scripts and styles; canonical stays on the main page
 export function profileDocument():string {
   const body=story.map(paragraph=>`<p>${escapeHtml(paragraph)}</p>`).join('\n');
   const list=projects.map(project=>`<li><a href="${escapeHtml(project.href)}">${escapeHtml(project.title)}</a>: ${escapeHtml(project.description)}</li>`).join('\n');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zidan Kazi · text portfolio</title><meta name="description" content="${description}"><link rel="canonical" href="${siteUrl}">${readerLinks()}${structuredData()}</head><body><main><h1>Zidan Kazi</h1>${body}<p>${escapeHtml(outside)}</p><h2>Projects</h2><ul>${list}</ul><p><a href="mailto:hi@zidankazi.com">Email</a> / <a href="https://github.com/zidankazi">GitHub</a> / <a href="/">Main site</a></p></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zidan Kazi · text portfolio</title><meta name="description" content="${blurb}"><link rel="canonical" href="${siteUrl}">${readerLinks()}${structuredData()}</head><body><main><h1>Zidan Kazi</h1>${body}<p>${escapeHtml(outside)}</p><h2>Projects</h2><ul>${list}</ul><p><a href="mailto:hi@zidankazi.com">Email</a> / <a href="https://github.com/zidankazi">GitHub</a> / <a href="/">Main site</a></p></main></body></html>`;
 }
 
 export const manifest = {
