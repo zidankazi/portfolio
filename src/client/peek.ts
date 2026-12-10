@@ -1,9 +1,10 @@
 // small cards that open over a word, like the map behind "Hoboken"
-export function mountPeek():void {
+export function mountPeek(signal:AbortSignal):void {
   const words=[...document.querySelectorAll<HTMLElement>('[data-peek]')];
   if (!words.length) return;
   const card=document.createElement('div');
   card.className='peek-card'; card.setAttribute('aria-hidden','true'); document.body.append(card);
+  signal.addEventListener('abort',()=>card.remove());
   let current:HTMLElement | null=null, closing=0;
 
   function open(word:HTMLElement) {
@@ -44,6 +45,6 @@ export function mountPeek():void {
     word.addEventListener('focus',()=>open(word));
     word.addEventListener('blur',()=>close(true));
   }
-  addEventListener('scroll',()=>close(true),{passive:true});
-  addEventListener('keydown',event=>{if (event.key==='Escape') close(true);});
+  addEventListener('scroll',()=>close(true),{passive:true,signal});
+  addEventListener('keydown',event=>{if (event.key==='Escape') close(true);},{signal});
 }

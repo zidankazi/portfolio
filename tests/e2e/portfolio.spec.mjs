@@ -27,8 +27,23 @@ test('the home page lists work and links, and external links open in a new tab',
   expect(errors).toEqual([]);
 });
 
-test('the nav moves between about, writing and projects',async({page})=>{
+test('the nav moves between about, writing and projects without reloading, and the dot travels',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/');
+  await page.evaluate(()=>{window.stayed=true;window.dots=new Set();const tick=()=>{const dot=document.querySelector('.dot');if(dot) {const box=dot.getBoundingClientRect();window.dots.add(Math.round(box.left)+','+Math.round(box.top));};requestAnimationFrame(tick);};tick();});
+  await page.locator('.nav').getByRole('link',{name:'Projects'}).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  expect(await page.evaluate(()=>window.stayed)).toBe(true);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(()=>window.dots.size)).toBeGreaterThan(5);
+  await expect(page).toHaveTitle('Projects · Zidan Kazi');
+  await expect(page.locator('.calendar-day')).toHaveCount(365);
+  await page.goBack();
+  await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
+  await expect(page.locator('.nav [aria-current="page"]')).toHaveText('About');
+  await expect(page.locator('.peek-card')).toHaveCount(1);
+  expect(await page.evaluate(()=>window.stayed)).toBe(true);
+  expect(errors).toEqual([]);
   await page.locator('.nav').getByRole('link',{name:'Projects'}).click();
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole('heading',{level:1})).toHaveText('Projects');

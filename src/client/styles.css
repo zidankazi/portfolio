@@ -1169,3 +1169,7 @@ a.handle:hover {
     transition-duration: 0ms;
   }
 }
+
+h1:focus {
+  outline: none;
+}

@@ -99,7 +99,7 @@ const logo=(src:string,label:string,shape:string,kind:string)=>`<span class="log
 
 function home():string {
   const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span><span class="end">${role.role==='Now' ? '<span class="live" aria-hidden="true"></span>' : ''}${role.role}</span>${role.detail ? `<span class="detail" aria-label="Clients">${text(role.detail)}</span>` : ''}</li>`).join('');
-  return `<h1 class="title signature" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
+  return `<h1 tabindex="-1" class="title signature" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
 <div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m currently in ${peek('map','Hoboken,&nbsp;NJ','https://maps.apple.com/?q=Hoboken,%20NJ')}.</p></div>
 ${section(2,'Work',`<ul class="list">${roles}</ul>`)}
 ${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${logo('/logos/league.png','League of Legends','crest','league')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${logo('/logos/cs2.jpg','CS2 skins','tile','cs')}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
@@ -110,21 +110,21 @@ ${templates}`;
 
 function projectsPage():string {
   const list=projects.map((project,index)=>`<li class="item" data-project="${index}"><span class="name">${link(project.href,text(project.title))}<span class="note">, ${text(project.blurb)}</span></span>${project.code ? link(project.code,'code','end') : `<span class="end" aria-hidden="true"></span>`}</li>`).join('');
-  return `<h1 class="title" style="--i:0">Projects</h1>
+  return `<h1 tabindex="-1" class="title" style="--i:0">Projects</h1>
 <div class="rise" style="--i:1"><ul class="list projects">${list}</ul></div>
 ${section(2,'Activity',`<div id="github-activity" aria-label="GitHub contributions" aria-busy="true"><div class="calendar-scroll"><div class="calendar-grid calendar-skeleton" aria-hidden="true">${'<span></span>'.repeat(371)}</div></div><p class="calendar-caption soft">&nbsp;</p></div>`)}`;
 }
 
 function writingPage():string {
   const list=posts.map(post=>`<li class="item"><span class="name">${link('/writing/'+post.slug,escapeHtml(post.title))}${post.draft ? '<span class="draft">draft</span>' : ''}</span><time class="end" datetime="${post.date}">${longDate(post.date)}</time></li>`).join('');
-  return `<h1 class="title" style="--i:0">Writing</h1>
+  return `<h1 tabindex="-1" class="title" style="--i:0">Writing</h1>
 <div class="rise" style="--i:1">${posts.length ? `<ul class="list posts">${list}</ul>` : '<p class="soft">Nothing here yet.</p>'}</div>`;
 }
 
 function postPage(post:Post):string {
   const index=posts.indexOf(post), newer=posts[index-1], older=posts[index+1];
   const pager=newer || older ? `<nav class="pager rise" style="--i:2" aria-label="More writing">${older ? `<a href="/writing/${older.slug}" rel="prev"><span class="soft">Older</span>${escapeHtml(older.title)}</a>` : '<span></span>'}${newer ? `<a href="/writing/${newer.slug}" rel="next"><span class="soft">Newer</span>${escapeHtml(newer.title)}</a>` : ''}</nav>` : '';
-  return `<article><header class="post-head rise" style="--i:0"><h1 class="title">${escapeHtml(post.title)}</h1><p class="meta"><time datetime="${post.date}">${longDate(post.date)}</time><span aria-hidden="true">·</span>${post.minutes} min read${post.draft ? '<span class="draft">draft</span>' : ''}</p></header><div class="prose rise" style="--i:1">${post.html}</div></article>${pager}`;
+  return `<article><header class="post-head rise" style="--i:0"><h1 tabindex="-1" class="title">${escapeHtml(post.title)}</h1><p class="meta"><time datetime="${post.date}">${longDate(post.date)}</time><span aria-hidden="true">·</span>${post.minutes} min read${post.draft ? '<span class="draft">draft</span>' : ''}</p></header><div class="prose rise" style="--i:1">${post.html}</div></article>${pager}`;
 }
 
 const pages=[['/','About'],['/writing','Writing'],['/projects','Projects']] as const;

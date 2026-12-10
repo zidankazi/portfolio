@@ -2,7 +2,7 @@ const calm=()=>!document.documentElement.classList.contains('motion');
 
 // the name reacts to the cursor like a field: letters near it lift, lean toward it and thicken.
 // springs instead of transitions, so leaving mid-motion just eases back from wherever it was
-export function mountName():void {
+export function mountName(signal:AbortSignal):void {
   const name=document.querySelector<HTMLElement>('.signature');
   if (!name || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const letters=[...name.querySelectorAll<HTMLElement>('.ch')].map(box=>({box,glyph:box.firstElementChild as HTMLElement,y:0,vy:0,r:0,vr:0,w:400,vw:0}));
@@ -34,8 +34,9 @@ export function mountName():void {
     const near=event.clientX>box.left-60 && event.clientX<box.right+60 && event.clientY>box.top-50 && event.clientY<box.bottom+50;
     pointer=near ? {x:event.clientX,y:event.clientY} : null;
     if (near && !frame) frame=requestAnimationFrame(step);
-  },{passive:true});
-  document.addEventListener('pointerleave',()=>{pointer=null;});
+  },{passive:true,signal});
+  document.addEventListener('pointerleave',()=>{pointer=null;},{signal});
+  signal.addEventListener('abort',()=>cancelAnimationFrame(frame));
 }
 
 // underlines come in from the side the pointer entered and leave through the side it exited
@@ -55,10 +56,10 @@ export function mountNavPull():void {
   const nav=document.querySelector<HTMLElement>('.nav');
   if (!nav) return;
   const links=[...nav.querySelectorAll<HTMLAnchorElement>('.links a')];
-  const here=links.findIndex(link=>link.hasAttribute('aria-current'));
-  if (here<0) return;
   links.forEach((link,index)=>{
     link.addEventListener('pointerenter',()=>{
+      const here=links.findIndex(item=>item.hasAttribute('aria-current'));
+      if (here<0) return;
       nav.style.setProperty('--pull',String(Math.sign(index-here)));
       nav.style.setProperty('--stretch',index===here ? '0' : '1');
     });

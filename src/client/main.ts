@@ -2,6 +2,7 @@ import type {Track} from '../shared/track.js';
 import {mountPreview} from './preview.js';
 import {mountPeek} from './peek.js';
 import {mountName,mountNavPull,mountSpotlight,mountUnderlines} from './motion.js';
+import {mountRouter} from './router.js';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag); if (className) node.className=className; node.textContent=text; return node;
@@ -59,7 +60,7 @@ function palette(image:HTMLImageElement):string[] {
   return [first,second].map(rgb=>rgb.join(' '));
 }
 
-function mountSpotify() {
+function mountSpotify(signal:AbortSignal) {
   const slot=document.querySelector<HTMLElement>('#now-playing');
   if (!slot) return;
   let signature='';
@@ -98,8 +99,9 @@ function mountSpotify() {
       paint(track);
     } catch { /* keep whatever is showing */ } finally {loading=false;}
   }
-  setInterval(poll,30_000);
-  document.addEventListener('visibilitychange',()=>{if (!document.hidden) void poll();});
+  const timer=setInterval(poll,30_000);
+  signal.addEventListener('abort',()=>clearInterval(timer));
+  document.addEventListener('visibilitychange',()=>{if (!document.hidden) void poll();},{signal});
   void poll();
 }
 
@@ -115,7 +117,7 @@ function validDays(body: unknown): Day[] {
   return [...new Map(days.map(day => [day.date, day])).values()].sort((a,b) => a.date.localeCompare(b.date)).slice(-365);
 }
 
-function mountCalendar() {
+function mountCalendar(signal:AbortSignal) {
   const container=document.querySelector<HTMLElement>('#github-activity');
   if (!container) return;
   const cacheKey='portfolio:github-contributions:v1';
@@ -187,8 +189,9 @@ function mountCalendar() {
     if (day instanceof HTMLButtonElement && day.classList.contains('calendar-day') && container!.contains(day)) show(day);
     else hide();
   };
-  addEventListener('scroll',follow,{passive:true});
-  addEventListener('resize',follow);
+  addEventListener('scroll',follow,{passive:true,signal});
+  addEventListener('resize',follow,{signal});
+  signal.addEventListener('abort',hide);
   try {
     const cached=localStorage.getItem(cacheKey);
     if (cached) render(validDays(JSON.parse(cached)));
@@ -196,5 +199,12 @@ function mountCalendar() {
   void load();
 }
 
-mountClock(); mountCopy(); mountSpotify(); mountCalendar(); mountPreview(); mountPeek();
-mountName(); mountUnderlines(); mountNavPull(); mountSpotlight();
+// everything inside <main> gets set up again after each page switch; the nav and clock stay put
+let page=new AbortController();
+function mountPage() {
+  page.abort(); page=new AbortController();
+  const signal=page.signal;
+  mountCopy(); mountSpotify(signal); mountCalendar(signal); mountPreview(signal); mountPeek(signal);
+  mountName(signal); mountUnderlines(); mountSpotlight();
+}
+mountClock(); mountNavPull(); mountPage(); mountRouter(mountPage);

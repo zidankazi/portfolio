@@ -1,13 +1,14 @@
 import {projects} from '../shared/projects.ts';
 
 // a small card beside the list that trails the pointer while you hover a project
-export function mountPreview():void {
+export function mountPreview(signal:AbortSignal):void {
   const list=document.querySelector<HTMLElement>('.projects');
   if (!list) return;
   const fine=matchMedia('(hover: hover) and (pointer: fine)');
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   const card=document.createElement('div');
   card.className='preview'; card.setAttribute('aria-hidden','true'); document.body.append(card);
+  signal.addEventListener('abort',()=>card.remove());
   let active=-1, y=0, target=0, frame=0, height=0;
 
   function step() {
@@ -66,7 +67,7 @@ export function mountPreview():void {
     show(Number(row.dataset.project),box.top+box.height/2);
   });
   list.addEventListener('focusout',event=>{if (!list.contains(event.relatedTarget as Node | null)) hide();});
-  addEventListener('scroll',hide,{passive:true});
-  addEventListener('resize',hide);
-  addEventListener('keydown',event=>{if (event.key==='Escape') hide();});
+  addEventListener('scroll',hide,{passive:true,signal});
+  addEventListener('resize',hide,{signal});
+  addEventListener('keydown',event=>{if (event.key==='Escape') hide();},{signal});
 }
