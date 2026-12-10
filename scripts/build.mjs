@@ -14,4 +14,4 @@ await rm('dist/assets/site.css');
 const stylesheet='/assets/'+cssName;
 await writeFile('dist/assets.json',JSON.stringify({script,stylesheet}));
 await build({entryPoints:['src/server/index.mjs'],outfile:'dist/server.mjs',bundle:true,format:'esm',platform:'node',target:'node22',packages:'external'});
-console.log('Built TypeScript manuscript portfolio');
+console.log('built');

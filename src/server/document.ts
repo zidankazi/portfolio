@@ -1,34 +1,33 @@
-import {projects,type Project} from '../shared/projects.js';
-import {biographyBlocks,biographyMarkup} from '../shared/bio.js';
-import {paintings,paintingImage,paintingThumbnail} from '../shared/paintings.js';
+import {projects} from '../shared/projects.js';
+import {about,outside,story,work} from '../shared/bio.js';
 
 export const siteUrl='https://www.zidankazi.com/';
+const description='Zidan Kazi studies Computer Science and Math at Stevens. Projects, work, and links.';
 
 export function llmsText():string {
-  const introduction=biographyBlocks().find(block=>block.kind==='body')?.text ?? 'Personal portfolio of Zidan Kazi.';
   return `# Zidan Kazi
 
-> ${introduction}
+> ${about}
 
 ## Portfolio
 
-- [Profile and projects](${siteUrl}profile.md): Biography, work experience, project descriptions, and project links in Markdown. Generated from the same content as the website.
+- [Profile and projects](${siteUrl}profile.md): Biography, work, project descriptions, and project links in Markdown. Generated from the same content as the website.
 
 ## Optional
 
-- [Website](${siteUrl}): The visual portfolio.
+- [Website](${siteUrl}): The portfolio.
 - [GitHub](https://github.com/zidankazi): Public repositories.
 `;
 }
 
+const absolute=(href:string)=>href.startsWith('/') ? siteUrl+href.slice(1) : href;
+
 export function profileMarkdown():string {
-  const biography=biographyBlocks().filter(block=>block.kind!=='name').map(block=>block.text).join('\n\n');
-  const work=projects.map(project=>{
-    const links=project.links.map(link=>`[${link.label}](${link.href})`);
-    if(project.descriptionLink) links.push(`[${project.descriptionLink.text}](${project.descriptionLink.href})`);
+  const list=projects.map(project=>{
+    const links=[`[Open](${absolute(project.href)})`,...(project.code ? [`[Code](${project.code})`] : [])];
     return `### ${project.title}\n\n${project.description}\n\n${links.join(' / ')}`;
   }).join('\n\n');
-  return `# Zidan Kazi\n\n${biography}\n\n## Projects\n\n${work}\n\n## Contact\n\n[Email](mailto:hi@zidankazi.com) / [GitHub](https://github.com/zidankazi)\n`;
+  return `# Zidan Kazi\n\n${story.join('\n\n')}\n\n${outside}\n\n## Projects\n\n${list}\n\n## Contact\n\n[Email](mailto:hi@zidankazi.com) / [GitHub](https://github.com/zidankazi)\n`;
 }
 
 function readerLinks():string {
@@ -47,7 +46,7 @@ function structuredData():string {
       '@id':siteUrl+'#person',
       name:'Zidan Kazi',
       url:siteUrl,
-      description:biographyBlocks().filter(block=>block.kind==='body').map(block=>block.text).join('\n\n'),
+      description:story.join('\n\n'),
       sameAs:['https://github.com/zidankazi'],
     },
     hasPart:projects.map((project,index)=>({
@@ -55,7 +54,7 @@ function structuredData():string {
       '@id':siteUrl+'#project-'+(index+1),
       name:project.title,
       description:project.description,
-      url:project.links[0].href,
+      url:absolute(project.href),
     })),
   };
   return `<script type="application/ld+json">${JSON.stringify(profile).replace(/</g,'\\u003c')}</script>`;
@@ -65,46 +64,51 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]!));
 }
 
-const external = (href: string, label: string, className = '') => `<a class="${className}" href="${escapeHtml(href)}" ${href.startsWith('https://') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(label)}</a>`;
+// typographer's apostrophes and quotes, done once here so the data stays plain
+const curly=(value:string)=>value.replace(/(\w)'(\w)/g,'$1’$2').replace(/ '(\d)/g,' ’$1').replace(/'/g,'’');
+const text=(value:string)=>escapeHtml(curly(value)).replace(/ KB/g,'&nbsp;KB').replace(/ &amp; /g,'&nbsp;&amp;&nbsp;');
 
-function description(project:Project):string {
-  const link=project.descriptionLink;
-  if(!link) return escapeHtml(project.description);
-  const index=project.description.indexOf(link.text);
-  if(index<0) return escapeHtml(project.description);
-  return escapeHtml(project.description.slice(0,index))+external(link.href,link.text)+escapeHtml(project.description.slice(index+link.text.length));
+const link=(href:string,label:string,className='')=>{
+  const outside=/^https?:/.test(href);
+  return `<a${className ? ` class="${className}"` : ''} href="${escapeHtml(href)}"${outside ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`;
+};
+
+function section(index:number,label:string,body:string,id=label.toLowerCase()):string {
+  return `<section class="row" id="${id}" style="--i:${index}" aria-labelledby="${id}-label"><h2 id="${id}-label">${label}</h2><div class="cell">${body}</div></section>`;
 }
 
-function home(): string {
-  return `<section id="projects" aria-labelledby="projects-heading"><h2 id="projects-heading" class="projects-label">a few things i've built</h2><div class="project-list">${projects.map((project, index) => `<article id="project-${index+1}" class="project-row" data-project="${index}"><h3 class="project-heading">${external(project.links[0].href, project.title, 'project-title')}<span class="project-links">${project.links.filter(link=>link.label==='github' || (project.title==='relic' && link.label==='site')).map(link => external(link.href, link.label, 'project-link')).join(' / ')}</span></h3><p class="project-description">${description(project)}</p></article>`).join('\n')}</div></section>
-    <p id="contact" class="contact-copy">${external('https://github.com/zidankazi', 'github')} / ${external('https://monkeytype.com/profile/zidankazi', 'monkeytype')} / <a href="mailto:hi@zidankazi.com">email</a></p>`;
+function home():string {
+  const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span><span class="end">${role.role}</span>${role.detail ? `<span class="detail" aria-label="Clients">${text(role.detail)}</span>` : ''}</li>`).join('');
+  const list=projects.map((project,index)=>`<li class="item" data-project="${index}"><span class="name">${link(project.href,text(project.title))}<span class="note">, ${text(project.blurb)}</span></span>${project.code ? link(project.code,'code','end') : `<span class="end" aria-hidden="true"></span>`}</li>`).join('');
+  return `<header class="top" style="--i:0"><h1>Zidan Kazi</h1><p class="clock" aria-label="Local time in Hoboken"><span>Hoboken</span> <time id="clock" datetime="">--:--</time></p></header>
+${section(1,'About',`<p>${text(about)}</p>`)}
+${section(2,'Work',`<ul class="list">${roles}</ul>`)}
+${section(3,'Projects',`<ul class="list projects">${list}</ul>`)}
+${section(4,'Outside',`<p class="soft">${text(outside)}</p>`)}
+${section(5,'Activity',`<div id="github-activity" aria-label="GitHub contributions" aria-busy="true">${calendarSkeleton()}</div>`)}
+${section(6,'Listening',`<p id="now-playing" class="listening" aria-live="polite"><span class="soft">Checking Spotify…</span></p>`)}
+${section(7,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, @zidankazi</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, zidankazi</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true">Copied</span></button></span></span></li></ul>`)}`;
 }
 
 function calendarSkeleton():string {
-  return `<div class="calendar-skeleton" aria-hidden="true"><div class="calendar-scroll"><div class="calendar-skeleton-months">${'<span></span>'.repeat(12)}</div><div class="calendar-grid calendar-skeleton-grid">${'<span></span>'.repeat(371)}</div></div><div class="calendar-skeleton-caption"></div></div>`;
+  return `<div class="calendar-scroll"><div class="calendar-grid calendar-skeleton" aria-hidden="true">${'<span></span>'.repeat(371)}</div></div><p class="calendar-caption soft">&nbsp;</p>`;
 }
 
-function paintingGallery():string {
-  const initial=paintings[0];
-  return `<aside class="painting-gallery" aria-label="Painting gallery"><div id="painting-choices" class="painting-choices"><p class="painting-gallery-label">a change of scenery</p><div class="painting-grid" role="group" aria-label="Choose a painting">${paintings.map((painting,index)=>`<button type="button" class="painting-option" data-painting="${painting.id}" aria-pressed="${index===0}" aria-label="${escapeHtml(`${painting.title} by ${painting.artist}`)}" title="${escapeHtml(`${painting.title} — ${painting.artist}, ${painting.year}`)}"><img src="${paintingThumbnail(painting.id)}" alt="" width="240" height="160" loading="lazy"><span class="painting-check" aria-hidden="true">✓</span></button>`).join('')}</div></div><div class="painting-caption"><a class="painting-title" href="${initial.source}" target="_blank" rel="noopener noreferrer">${initial.title}</a><span class="painting-credit">${initial.artist}, ${initial.year}</span></div><span class="painting-status" role="status" aria-live="polite"></span></aside>`;
-}
+const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
 
 export function document(script: string, stylesheet: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f4eee0"><title>zidan kazi</title><meta name="description" content="Zidan Kazi. Computer Science & Math at Stevens. Projects and websites."><link rel="canonical" href="${siteUrl}"><link rel="alternate" type="text/html" href="${siteUrl}profile" title="Text portfolio">${readerLinks()}${structuredData()}<meta property="og:title" content="Zidan Kazi"><meta property="og:description" content="Projects and websites."><meta property="og:type" content="website"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preload" href="/fonts/furia-iii.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="${paintingImage(paintings[0].id)}" as="image"><link rel="stylesheet" href="${stylesheet}"><script type="module" src="${script}"></script></head><body><div class="painting" aria-hidden="true"><img class="painting-image" src="${paintingImage(paintings[0].id)}" alt="" fetchpriority="high"></div>${paintingGallery()}<div class="reading-glass" aria-hidden="true"></div><section id="manuscript-scene" class="manuscript-surface" aria-label="About Zidan Kazi"><canvas id="manuscript" aria-hidden="true"></canvas><div class="manuscript-fallback">${biographyMarkup()}</div><div id="github-activity" data-slot="github-activity" aria-label="GitHub contribution chart" aria-busy="true">${calendarSkeleton()}</div><div class="scroll-hint" aria-hidden="true"><span class="scroll-hint-arrow">↓</span></div></section><noscript><style>.manuscript-surface{height:auto;min-height:100svh}</style></noscript><main id="portfolio"><div class="portfolio-glass" aria-hidden="true"></div>${home()}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><title>Zidan Kazi</title><meta name="description" content="${description}"><link rel="canonical" href="${siteUrl}"><link rel="alternate" type="text/html" href="${siteUrl}profile" title="Text portfolio">${readerLinks()}${structuredData()}<meta property="og:title" content="Zidan Kazi"><meta property="og:description" content="${description}"><meta property="og:type" content="website"><meta property="og:url" content="${siteUrl}"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fonts}"><link rel="stylesheet" href="${stylesheet}"><script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')</script><script type="module" src="${script}"></script></head><body><main>${home()}</main></body></html>`;
 }
 
-// A visible HTML alternative for readers that discard canvas or clipped text.
-// Keep its canonical URL on the main portfolio to avoid competing copies in search.
+// plain html for readers that skip scripts and styles; canonical stays on the main page
 export function profileDocument():string {
-  const biography=biographyBlocks().map(block=>{
-    const tag=block.kind==='name' ? 'h1' : 'p';
-    return `<${tag}>${escapeHtml(block.text)}</${tag}>`;
-  }).join('\n');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zidan Kazi · text portfolio</title><meta name="description" content="Zidan Kazi. Computer Science &amp; Math at Stevens. Projects and websites."><link rel="canonical" href="${siteUrl}">${readerLinks()}${structuredData()}</head><body><main><section aria-label="About Zidan Kazi">${biography}</section>${home()}<p><a href="/">Animated portfolio</a></p></main></body></html>`;
+  const body=story.map(paragraph=>`<p>${escapeHtml(paragraph)}</p>`).join('\n');
+  const list=projects.map(project=>`<li><a href="${escapeHtml(project.href)}">${escapeHtml(project.title)}</a>: ${escapeHtml(project.description)}</li>`).join('\n');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zidan Kazi · text portfolio</title><meta name="description" content="${description}"><link rel="canonical" href="${siteUrl}">${readerLinks()}${structuredData()}</head><body><main><h1>Zidan Kazi</h1>${body}<p>${escapeHtml(outside)}</p><h2>Projects</h2><ul>${list}</ul><p><a href="mailto:hi@zidankazi.com">Email</a> / <a href="https://github.com/zidankazi">GitHub</a> / <a href="/">Main site</a></p></main></body></html>`;
 }
 
 export const manifest = {
   name: 'Zidan Kazi', short_name: 'Zidan Kazi', start_url: '/', display: 'standalone',
-  background_color: '#f4eee0', theme_color: '#f4eee0',
+  background_color: '#ffffff', theme_color: '#ffffff',
   icons: [{src: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png'}, {src: '/android-chrome-512x512.png', sizes: '512x512', type: 'image/png'}],
 };
