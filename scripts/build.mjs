@@ -1,6 +1,7 @@
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {posts} from './writing.mjs';
 
 await rm('dist',{recursive:true,force:true});
 await mkdir('dist/assets',{recursive:true});
@@ -13,5 +14,6 @@ await writeFile('dist/assets/'+cssName,await readFile('dist/assets/site.css'));
 await rm('dist/assets/site.css');
 const stylesheet='/assets/'+cssName;
 await writeFile('dist/assets.json',JSON.stringify({script,stylesheet}));
+await writeFile('dist/writing.json',JSON.stringify(await posts(process.env.DRAFTS==='1')));
 await build({entryPoints:['src/server/index.mjs'],outfile:'dist/server.mjs',bundle:true,format:'esm',platform:'node',target:'node22',packages:'external'});
 console.log('built');

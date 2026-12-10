@@ -5,6 +5,8 @@ import {createHash} from 'node:crypto';
 
 if(existsSync('.env.local')) process.loadEnvFile('.env.local');
 else if(existsSync('.env')) process.loadEnvFile('.env');
+// drafts are visible locally, never in a real build
+process.env.DRAFTS??='1';
 const run=(cmd,args) => spawnSync(cmd,args,{stdio:'inherit'}).status===0;
 let server;
 let timer;
@@ -34,7 +36,7 @@ function fingerprint(path) {
 function remember(path) {
   fingerprints.set(path,fingerprint(path));
 }
-const directories=['src','scripts'];
+const directories=['src','scripts','content'];
 function collect(path) {
   for(const entry of readdirSync(path,{withFileTypes:true})) {
     const file=join(path,entry.name);
@@ -46,7 +48,7 @@ directories.forEach(collect);remember('package.json');
 const watchers=[...directories,'package.json'].map(path=>watch(path,{recursive:directories.includes(path)},(_event,filename)=>{
   if(!filename) return;
   const file=directories.includes(path)?join(path,String(filename)):'package.json';
-  if(!/\.(ts|m?js|css|json)$/.test(file)) return;
+  if(!/\.(ts|m?js|css|json|md)$/.test(file)) return;
   const next=fingerprint(file);
   if(next===fingerprints.get(file)) return;
   fingerprints.set(file,next);
