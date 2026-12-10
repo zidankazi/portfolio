@@ -16,6 +16,7 @@ test('the home page lists work and links, and external links open in a new tab',
   for(const label of ['Work','Outside','Listening','Elsewhere']) await expect(page.getByRole('heading',{level:2,name:label})).toBeVisible();
   await expect(page.locator('#work .item')).toHaveCount(2);
   await expect(page.locator('#work')).not.toContainText('Relic');
+  await expect(page.getByRole('link',{name:'@zidankazi'})).toHaveAttribute('href','https://github.com/zidankazi');
   for(const link of await page.locator('a[href^="http"]').all()) {
     await expect(link).toHaveAttribute('target','_blank');
     await expect(link).toHaveAttribute('rel','noopener noreferrer');

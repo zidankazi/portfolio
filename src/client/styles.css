@@ -60,6 +60,7 @@ a {
 .intro a:not(.peek),
 .prose a,
 .name > a,
+a.handle,
 .posts a,
 .pager a {
   background:
@@ -71,6 +72,7 @@ a {
 .intro a:not(.peek):hover,
 .prose a:hover,
 .name > a:hover,
+a.handle:hover,
 .posts a:hover,
 .pager a:hover {
   background-size: 100% 1px, 100% 1px;
@@ -1061,4 +1063,12 @@ html.motion .clock .colon {
   50% {
     opacity: 0.3;
   }
+}
+
+/* the handle is a link too, quiet until you point at it */
+a.handle {
+  transition: color 160ms ease, background-size 380ms var(--ease);
+}
+a.handle:hover {
+  color: var(--fg);
 }
