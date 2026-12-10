@@ -21,7 +21,7 @@ test('the home page lists work and links, and external links open in a new tab',
     await expect(link).toHaveAttribute('target','_blank');
     await expect(link).toHaveAttribute('rel','noopener noreferrer');
   }
-  await expect(page.locator('#clock')).toHaveText(/^\d{1,2}:\d{2} [AP]M$/);
+  await expect(page.locator('#clock')).toHaveText(/^\d{1,2}:\d{2}:\d{2} [AP]M$/);
   await expect(page.locator('.nav [aria-current="page"]')).toHaveText('About');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(errors).toEqual([]);

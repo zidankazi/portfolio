@@ -95,16 +95,16 @@ const peek=(kind:string,label:string,href?:string)=>href
 const templates=`<template id="peek-map"><div class="map"><img class="tiles" src="/peek/hoboken-map.webp" alt="" width="1000" height="500"><span class="pin"><span class="shadow"></span><span class="bubble"><img class="me" src="/avatar-small.webp" alt="" width="40" height="40"></span></span></div><div class="place"><span class="place-text"><span class="place-name">Zidan</span><span class="place-sub">Hoboken, New Jersey</span></span><span class="place-time">Now</span></div></template>`;
 
 // the game logos sit right in the sentence, next to their names
-const logo=(src:string,label:string,shape:string)=>`<span class="logo-word"><img class="logo ${shape}" src="${src}" alt="" width="16" height="16">${label}</span>`;
+const logo=(src:string,label:string,shape:string,kind:string)=>`<span class="logo-word ${kind}"><img class="logo ${shape}" src="${src}" alt="" width="16" height="16">${label}</span>`;
 
 function home():string {
-  const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span><span class="end">${role.role}</span>${role.detail ? `<span class="detail" aria-label="Clients">${text(role.detail)}</span>` : ''}</li>`).join('');
-  return `<h1 class="title name" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
+  const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span><span class="end">${role.role==='Now' ? '<span class="live" aria-hidden="true"></span>' : ''}${role.role}</span>${role.detail ? `<span class="detail" aria-label="Clients">${text(role.detail)}</span>` : ''}</li>`).join('');
+  return `<h1 class="title signature" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
 <div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m currently in ${peek('map','Hoboken,&nbsp;NJ','https://maps.apple.com/?q=Hoboken,%20NJ')}.</p></div>
 ${section(2,'Work',`<ul class="list">${roles}</ul>`)}
-${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${logo('/logos/league.png','League of Legends','crest')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${logo('/logos/cs2.jpg','CS2 skins','tile')}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
+${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${logo('/logos/league.png','League of Legends','crest','league')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${logo('/logos/cs2.jpg','CS2 skins','tile','cs')}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
 ${section(4,'Listening',`<div id="now-playing" class="listening" aria-live="polite"><p class="soft">I listen to a lot of music.</p></div>`)}
-${section(5,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, ${link('https://github.com/zidankazi','@zidankazi','handle')}</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, ${link('https://monkeytype.com/profile/zidankazi','zidankazi','handle')}</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true">Copied</span></button></span></span></li></ul>`)}
+${section(5,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, ${link('https://github.com/zidankazi','@zidankazi','handle')}</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, ${link('https://monkeytype.com/profile/zidankazi','zidankazi','handle')}</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Copied</span></button></span></span></li></ul>`)}
 ${templates}`;
 }
 
@@ -128,7 +128,7 @@ function postPage(post:Post):string {
 }
 
 const pages=[['/','About'],['/writing','Writing'],['/projects','Projects']] as const;
-const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Newsreader:ital,opsz,wght@1,6..72,400..500&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
+const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Newsreader:ital,opsz,wght@1,6..72,200..800&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
 
 // the intro animation plays once per visit; moving between pages crossfades instead
 const boot=`<script>(()=>{const h=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;

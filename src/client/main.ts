@@ -1,24 +1,27 @@
 import type {Track} from '../shared/track.js';
 import {mountPreview} from './preview.js';
 import {mountPeek} from './peek.js';
+import {mountName,mountNavPull,mountSpotlight,mountUnderlines} from './motion.js';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag); if (className) node.className=className; node.textContent=text; return node;
 }
 
-// hoboken time, redrawn on the minute
+// hoboken time; the seconds are there all along and slide out when you hover the clock
 function mountClock() {
   const clock=document.querySelector<HTMLTimeElement>('#clock');
   if (!clock) return;
-  const format=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
-  const zone=new Intl.DateTimeFormat('en-US',{timeZoneName:'short',timeZone:'America/New_York'});
+  const format=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'America/New_York'});
+  const hm=element('span'), sec=element('span','sec'), ampm=element('span');
+  clock.replaceChildren(hm,sec,ampm);
   function draw() {
     const now=new Date();
-    const parts=format.formatToParts(now);
-    clock!.replaceChildren(...parts.map(part=>part.type==='literal' && part.value===':' ? element('span','colon',':') : document.createTextNode(part.value)));
+    const part=(type:string)=>format.formatToParts(now).find(item=>item.type===type)?.value ?? '';
+    hm.replaceChildren(part('hour'),element('span','colon',':'),part('minute'));
+    sec.textContent=':'+part('second');
+    ampm.textContent=' '+part('dayPeriod');
     clock!.dateTime=now.toISOString();
-    clock!.title=zone.formatToParts(now).find(part=>part.type==='timeZoneName')?.value ?? '';
-    setTimeout(draw,60_000-now.getSeconds()*1000-now.getMilliseconds()+20);
+    setTimeout(draw,1000-now.getMilliseconds()+5);
   }
   draw();
 }
@@ -68,7 +71,7 @@ function mountSpotify() {
     const lead=element('p','soft lead');
     lead.append('I listen to a lot of music, and ',track.isPlaying ? 'right now I’m listening to' : 'I last listened to',':');
     const card=element('a','track'); card.href=track.url ?? 'https://open.spotify.com/'; card.target='_blank'; card.rel='noopener noreferrer';
-    const glow=element('span','glow'), grain=element('span','grain');
+    const glow=element('span','glow'), spot=element('span','spot'), grain=element('span','grain');
     const art=element('span','art');
     if (track.albumArt?.startsWith('https://i.scdn.co/')) {
       const cover=new Image(); cover.crossOrigin='anonymous'; cover.alt=''; cover.src=track.albumArt;
@@ -81,7 +84,7 @@ function mountSpotify() {
     meta.append(element('span','song',track.title),element('span','artist',track.artist ?? ''));
     const side=element('span','side'); side.innerHTML=spotifyIcon;
     if (track.isPlaying) {const bars=element('span','bars'); bars.setAttribute('aria-hidden','true'); bars.append(element('i'),element('i'),element('i'),element('i')); side.append(bars);}
-    card.append(glow,grain,art,meta,side);
+    card.append(glow,spot,grain,art,meta,side);
     slot!.replaceChildren(lead,card);
   }
   async function poll() {
@@ -194,3 +197,4 @@ function mountCalendar() {
 }
 
 mountClock(); mountCopy(); mountSpotify(); mountCalendar(); mountPreview(); mountPeek();
+mountName(); mountUnderlines(); mountNavPull(); mountSpotlight();
