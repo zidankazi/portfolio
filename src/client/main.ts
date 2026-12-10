@@ -178,8 +178,14 @@ function mountCalendar() {
       error.append(retry); container!.replaceChildren(error);
     } finally {container!.setAttribute('aria-busy','false');}
   }
-  addEventListener('scroll',hide,{passive:true});
-  addEventListener('resize',hide);
+  // a focused day keeps its tooltip through the scroll that focusing caused
+  const follow=()=>{
+    const day=document.activeElement;
+    if (day instanceof HTMLButtonElement && day.classList.contains('calendar-day') && container!.contains(day)) show(day);
+    else hide();
+  };
+  addEventListener('scroll',follow,{passive:true});
+  addEventListener('resize',follow);
   try {
     const cached=localStorage.getItem(cacheKey);
     if (cached) render(validDays(JSON.parse(cached)));
