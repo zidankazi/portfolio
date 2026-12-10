@@ -9,33 +9,65 @@ test.beforeEach(async({page})=>{
   await page.route(cover,route=>route.fulfill({path:'public/android-chrome-192x192.png',contentType:'image/png'}));
 });
 
-test('the page lists work, projects and links, and external links open in a new tab',async({page})=>{
+test('the home page lists work and links, and external links open in a new tab',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/');
-  await expect(page.getByRole('heading',{level:1})).toHaveText('Zidan Kazi');
-  for(const label of ['About','Work','Projects','Outside','Activity','Listening','Elsewhere']) await expect(page.getByRole('heading',{level:2,name:label})).toBeVisible();
-  await expect(page.locator('.projects .item')).toHaveCount(7);
-  await expect(page.getByRole('link',{name:'Inkling',exact:true})).toHaveAttribute('href','/inkling/');
-  await expect(page.getByRole('link',{name:'Relic',exact:true})).toHaveAttribute('href','https://tryrelic.io');
+  await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
+  for(const label of ['Work','Outside','Listening','Elsewhere']) await expect(page.getByRole('heading',{level:2,name:label})).toBeVisible();
+  await expect(page.locator('#work .item')).toHaveCount(2);
+  await expect(page.locator('#work')).not.toContainText('Relic');
   for(const link of await page.locator('a[href^="http"]').all()) {
     await expect(link).toHaveAttribute('target','_blank');
     await expect(link).toHaveAttribute('rel','noopener noreferrer');
   }
   await expect(page.locator('#clock')).toHaveText(/^\d{1,2}:\d{2} [AP]M$/);
+  await expect(page.locator('.nav [aria-current="page"]')).toHaveText('About');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test('the nav moves between about, writing and projects',async({page})=>{
+  await page.goto('/');
+  await page.locator('.nav').getByRole('link',{name:'Projects'}).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Projects');
+  await expect(page.locator('.nav [aria-current="page"]')).toHaveText('Projects');
+  await expect(page.locator('.projects .item')).toHaveCount(8);
+  await expect(page.getByRole('link',{name:'Relic',exact:true})).toHaveAttribute('href','https://tryrelic.io');
+  await expect(page.getByRole('link',{name:'Inkling',exact:true})).toHaveAttribute('href','/inkling/');
+  await page.locator('.nav').getByRole('link',{name:'Writing'}).click();
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Writing');
+  await expect(page.locator('.nav [aria-current="page"]')).toHaveText('Writing');
+});
+
+test('words with cards open them on hover and focus',async({page},info)=>{
+  await page.goto('/');
+  const card=page.locator('.peek-card');
+  if(info.project.name==='desktop') {
+    await page.hover('[data-peek="map"]');
+    await expect(card).toHaveClass(/on/);
+    await expect(card).toContainText('Hoboken, NJ');
+    await page.mouse.move(5,5);
+    await expect(card).not.toHaveClass(/on/);
+  }
+  await page.locator('[data-peek="league"]').focus();
+  await expect(card).toContainText('League of Legends');
+  await page.keyboard.press('Escape');
+  await expect(card).not.toHaveClass(/on/);
 });
 
 test('Spotify shows the song with playback bars, then the last played state',async({page})=>{
   await page.goto('/');
   const slot=page.locator('#now-playing');
-  await expect(slot.getByRole('link',{name:'Test track'})).toHaveAttribute('href',track.url);
+  await expect(slot.locator('a.track')).toHaveAttribute('href',track.url);
+  await expect(slot).toContainText('Test track');
   await expect(slot).toContainText('Test artist');
+  await expect(slot).toContainText('right now I’m listening to');
   await expect(slot.locator('.bars')).toBeVisible();
   await page.unroute('**/api/spotify/now-playing');
   await page.route('**/api/spotify/now-playing',route=>route.fulfill({json:{...track,isPlaying:false}}));
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-  await expect(slot).toContainText('Last played');
+  await expect(slot).toContainText('I last listened to');
   await expect(slot.locator('.bars')).toHaveCount(0);
 });
 
@@ -54,9 +86,8 @@ test('the email address copies in place',async({page,context},info)=>{
 
 test('hovering a project shows its preview beside the list',async({page},info)=>{
   test.skip(info.project.name!=='desktop','previews need a mouse');
-  await page.goto('/');
-  const row=page.locator('.projects .item').nth(1);
-  await row.hover();
+  await page.goto('/projects');
+  await page.locator('.projects .item').nth(2).hover();
   const preview=page.locator('.preview');
   await expect(preview).toHaveClass(/on/);
   await expect(preview.locator('img').first()).toHaveAttribute('src','/projects/roster-demo-poster.webp');
@@ -67,7 +98,7 @@ test('hovering a project shows its preview beside the list',async({page},info)=>
 });
 
 test('the contribution graph renders, shows tooltips and moves with arrow keys',async({page})=>{
-  await page.goto('/');
+  await page.goto('/projects');
   const days=page.locator('.calendar-day');
   await expect(days).toHaveCount(365);
   await expect(page.locator('.calendar-caption')).toHaveText(/contributions in the last year/);
@@ -75,6 +106,19 @@ test('the contribution graph renders, shows tooltips and moves with arrow keys',
   await expect(page.getByRole('tooltip')).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(days.nth(364-7)).toBeFocused();
+});
+
+test('posts render from markdown with curly quotes and heading links',async({page,request})=>{
+  await page.goto('/writing');
+  const posts=page.locator('.posts .item');
+  if(!await posts.count()) { await expect(page.getByText('Nothing here yet.')).toBeVisible(); return; }
+  await posts.first().getByRole('link').click();
+  await expect(page).toHaveURL(/\/writing\/[\w-]+$/);
+  await expect(page.locator('.post-head time')).toBeVisible();
+  await expect(page.locator('.prose')).not.toContainText("'");
+  const feed=await request.get('/writing/feed.xml');
+  expect(feed.status()).toBe(200);
+  expect(feed.headers()['content-type']).toContain('application/rss+xml');
 });
 
 test('crawler discovery and structured profile are available in the first response',async({request})=>{
@@ -92,7 +136,7 @@ test('crawler discovery and structured profile are available in the first respon
     expect(profile.mainEntity.description).toContain(text);
     expect(html).toContain(text);
   }
-  expect(profile.hasPart).toHaveLength(7);
+  expect(profile.hasPart).toHaveLength(8);
   const robots=await request.get('/robots.txt');
   expect(robots.status()).toBe(200);
   expect(robots.headers()['content-type']).toContain('text/plain');
@@ -133,7 +177,7 @@ test('unknown pages redirect home while missing resources stay errors',async({pa
   }
   await page.goto('/missing-page');
   await expect(page).toHaveURL(new URL('/',baseURL).href);
-  await expect(page.getByRole('heading',{level:1})).toHaveText('Zidan Kazi');
+  await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
   for(const path of ['/missing.js','/assets/missing','/missing.png','/missing.txt','/api/missing']) {
     const response=await request.get(path,{maxRedirects:0});
     expect(response.status()).toBe(404);
@@ -149,16 +193,18 @@ test('unknown pages redirect home while missing resources stay errors',async({pa
 test('the page and text profile work without JavaScript',async({browser,request,baseURL})=>{
   const context=await browser.newContext({javaScriptEnabled:false});const page=await context.newPage();
   await page.goto(baseURL+'/');
-  await expect(page.getByRole('heading',{level:1})).toHaveText('Zidan Kazi');
+  await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
   await expect(page.getByRole('link',{name:'Email',exact:true})).toHaveAttribute('href','mailto:hi@zidankazi.com');
+  await page.goto(baseURL+'/projects');
   await expect(page.getByRole('link',{name:'Relic',exact:true})).toHaveAttribute('href','https://tryrelic.io');
+  expect((await request.get('/projects/',{maxRedirects:0})).headers().location).toBe('/projects');
   expect((await (await request.get('/manifest.webmanifest')).json()).name).toBe('Zidan Kazi');
   const video=await request.get('/projects/roster-demo.mp4',{headers:{Range:'bytes=0-100'}});expect(video.status()).toBe(206);
   await page.goto(baseURL+'/profile');
   await expect(page.getByRole('heading',{level:1})).toBeVisible();
   await expect(page.getByText(/I'm a junior at Stevens/)).toBeVisible();
   await expect(page.getByText(/Before that, I interned at/)).toBeVisible();
-  await expect(page.locator('li')).toHaveCount(7);
+  await expect(page.locator('li')).toHaveCount(8);
   await expect(page.locator('canvas,script[src],link[rel="stylesheet"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://www.zidankazi.com/');
   await context.close();
