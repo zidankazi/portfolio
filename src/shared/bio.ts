@@ -2,8 +2,8 @@ export const about="I'm a junior at Stevens Institute of Technology studying Com
 
 export type Role={name:string;href?:string;note:string;role:string;detail?:string};
 export const work:Role[]=[
-  {name:'Mavri',note:'diffusion models for brand campaigns',role:'Now',detail:'Four Seasons, Nespresso, Sephora, Tiffany & Co.'},
-  {name:'Trenchant Analytics',note:'drone software for HoloLens',role:'Intern'},
+  {name:'Mavri',note:'campaign visuals for Sephora and Tiffany & Co.',role:'Now'},
+  {name:'Trenchant Analytics',note:'live drone vision in a HoloLens',role:'Intern'},
 ];
 
 // the long version, for llms.txt and the text page

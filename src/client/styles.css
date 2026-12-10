@@ -662,29 +662,6 @@ a.peek {
   background-image: linear-gradient(100deg, #44505d 0%, #7d8d9e 16%, #56636f 31%, #eef4fa 43%, #8796a6 50%, var(--muted) 60%, var(--muted) 100%);
 }
 
-/* the one thing happening right now gets a live dot */
-.live {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 7px;
-  vertical-align: 1px;
-  border-radius: 50%;
-  background: #30a46c;
-}
-html.motion .live {
-  animation: breathe 2.4s ease-in-out infinite;
-}
-@keyframes breathe {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgb(48 164 108 / 0.35);
-  }
-  50% {
-    box-shadow: 0 0 0 4px rgb(48 164 108 / 0);
-  }
-}
-
 /* a row's label wakes up when you're in that row */
 .row h2 {
   transition: color 300ms ease;
