@@ -3,7 +3,6 @@ export const about="I'm a junior at Stevens Institute of Technology studying Com
 export type Role={name:string;href?:string;note:string;role:string;detail?:string};
 export const work:Role[]=[
   {name:'Mavri',note:'diffusion models for brand campaigns',role:'Now',detail:'Four Seasons, Nespresso, Sephora, Tiffany & Co.'},
-  {name:'Relic',href:'https://tryrelic.io',note:'shared memory for teams and AI agents',role:'Co-founder'},
   {name:'Trenchant Analytics',note:'drone software for HoloLens',role:'Intern'},
 ];
 
