@@ -121,6 +121,9 @@ h2 {
 .note {
   color: var(--muted);
 }
+.roles .item + .item {
+  margin-top: 8px;
+}
 .end {
   color: var(--muted);
   text-align: right;
