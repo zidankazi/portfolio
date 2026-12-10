@@ -92,14 +92,17 @@ const peek=(kind:string,label:string,href?:string)=>href
   ? `<a class="peek" data-peek="${kind}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`
   : `<span class="peek" data-peek="${kind}" tabindex="0">${label}</span>`;
 
-const templates=`<template id="peek-map"><div class="map"><img src="/peek/hoboken.webp" alt="" width="320" height="160"><span class="ping"></span><img class="me" src="/avatar-small.webp" alt="" width="36" height="36"></div><p class="peek-caption">Hoboken, NJ</p></template><template id="peek-league"><div class="emblem"><img src="/peek/league.png" alt="" width="46" height="48"></div><p class="peek-caption">League of Legends</p></template><template id="peek-cs2"><div class="emblem"><img src="/peek/cs2.jpg" alt="" width="48" height="48"></div><p class="peek-caption">Counter-Strike 2</p></template>`;
+const templates=`<template id="peek-map"><div class="map"><img class="tiles" src="/peek/hoboken.webp" alt="" width="1000" height="500"><span class="pin"><span class="ping"></span><span class="shadow"></span><img class="me" src="/avatar-small.webp" alt="" width="40" height="40"></span></div><div class="peek-row"><span>Hoboken, New Jersey</span><span class="coords">40.744° N, 74.032° W</span></div></template>`;
+
+// the game logos sit right in the sentence, next to their names
+const logo=(src:string,label:string,shape:string)=>`<span class="logo-word"><img class="logo ${shape}" src="${src}" alt="" width="16" height="16">${label}</span>`;
 
 function home():string {
   const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span><span class="end">${role.role}</span>${role.detail ? `<span class="detail" aria-label="Clients">${text(role.detail)}</span>` : ''}</li>`).join('');
   return `<h1 class="title name" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
-<div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I live in ${peek('map','Hoboken','https://maps.apple.com/?q=Hoboken,%20NJ')}, New&nbsp;Jersey.</p></div>
+<div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m currently in ${peek('map','Hoboken,&nbsp;NJ','https://maps.apple.com/?q=Hoboken,%20NJ')}.</p></div>
 ${section(2,'Work',`<ul class="list">${roles}</ul>`)}
-${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${peek('league','League of Legends')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${peek('cs2','CS2 skins')}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
+${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${logo('/logos/league.png','League of Legends','crest')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${logo('/logos/cs2.jpg','CS2 skins','tile')}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
 ${section(4,'Listening',`<div id="now-playing" class="listening" aria-live="polite"><p class="soft">I listen to a lot of music.</p></div>`)}
 ${section(5,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, @zidankazi</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, zidankazi</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true">Copied</span></button></span></span></li></ul>`)}
 ${templates}`;

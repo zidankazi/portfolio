@@ -450,8 +450,8 @@ a.peek {
   position: fixed;
   z-index: 20;
   pointer-events: none;
-  padding: 5px;
-  border-radius: 12px;
+  padding: 4px;
+  border-radius: 13px;
   background: #fff;
   box-shadow:
     0 0 0 1px var(--hair),
@@ -478,65 +478,153 @@ a.peek {
 }
 .map {
   position: relative;
-  width: 240px;
-  height: 120px;
-  border-radius: 8px;
+  width: 296px;
+  height: 172px;
+  border-radius: 9px;
   overflow: hidden;
+  background: #eef0f4;
+  isolation: isolate;
 }
-/* the map is dark; flip it light without touching the hues much */
-.map > img:first-child {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: invert(1) hue-rotate(180deg) saturate(0.6) brightness(1.05) contrast(0.92);
+/* the map is cropped around downtown and settles in as the card opens */
+.tiles {
+  position: absolute;
+  left: -122px;
+  top: -70px;
+  width: 520px;
+  height: auto;
+  max-width: none;
+  transform: translate(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -4px));
+  transition: transform 600ms var(--ease);
 }
-.ping,
-.me {
+.peek-card.on .tiles {
+  animation: settle 900ms var(--ease) both;
+}
+@keyframes settle {
+  from {
+    scale: 1.14;
+    filter: blur(1.5px);
+  }
+}
+.map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(255 255 255 / 0.45));
+  box-shadow: inset 0 0 0 1px var(--hair);
+  pointer-events: none;
+}
+.pin {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 34px;
-  height: 34px;
-  margin: -17px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+}
+.ping,
+.shadow,
+.me {
+  position: absolute;
   border-radius: 50%;
 }
 .ping {
+  inset: 0;
   background: #84cc16;
+  opacity: 0;
 }
 .peek-card.on .ping {
-  animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation: ping 2.2s cubic-bezier(0, 0, 0.2, 1) 500ms infinite;
 }
 @keyframes ping {
-  75%,
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  80%,
   100% {
-    transform: scale(2);
+    transform: scale(2.4);
     opacity: 0;
   }
 }
+.shadow {
+  left: 8px;
+  right: 8px;
+  bottom: -5px;
+  height: 6px;
+  background: rgb(0 0 0 / 0.22);
+  filter: blur(3px);
+}
 .me {
-  border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+  inset: 0;
+  width: 40px;
+  height: 40px;
+  border: 2.5px solid #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 4px 10px -2px rgb(0 0 0 / 0.25);
 }
-.emblem {
-  width: 88px;
-  height: 72px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: #f6f6f6;
+/* the pin drops in a beat after the card, and its shadow tightens as it lands */
+.peek-card.on .me {
+  animation: drop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms both;
 }
-.emblem img {
-  width: 44px;
-  height: auto;
-  border-radius: 6px;
+.peek-card.on .shadow {
+  animation: land 520ms var(--ease) 140ms both;
 }
-.peek-caption {
-  padding: 5px 4px 1px;
-  font-family: var(--mono);
-  font-size: 11px;
+@keyframes drop {
+  from {
+    transform: translateY(-14px) scale(0.7);
+    opacity: 0;
+  }
+}
+@keyframes land {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+.peek-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 6px 3px;
+  font-size: 12px;
   line-height: 16px;
-  color: var(--muted);
-  text-align: center;
+  font-weight: 500;
+}
+.coords {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* logos ride along with the words and give a small nod on hover */
+.logo-word {
+  white-space: nowrap;
+}
+.logo {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  vertical-align: -2.5px;
+  object-fit: contain;
+  transition:
+    rotate 500ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.logo.tile {
+  border-radius: 3px;
+  outline: 1px solid var(--hair);
+  outline-offset: -1px;
+}
+.logo-word:hover .logo {
+  rotate: -10deg;
+  scale: 1.15;
 }
 
 /* a quick shine across the words worth bragging about */

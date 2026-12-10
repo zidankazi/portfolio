@@ -1,4 +1,4 @@
-export const about="I'm a junior at Stevens Institute of Technology studying Computer Science and Math. I live in Hoboken, New Jersey.";
+export const about="I'm a junior at Stevens Institute of Technology studying Computer Science and Math. I'm currently in Hoboken, NJ.";
 
 export type Role={name:string;href?:string;note:string;role:string;detail?:string};
 export const work:Role[]=[

@@ -1,4 +1,4 @@
-// small cards that open over a word: the map behind "Hoboken", the game art, and so on
+// small cards that open over a word, like the map behind "Hoboken"
 export function mountPeek():void {
   const words=[...document.querySelectorAll<HTMLElement>('[data-peek]')];
   if (!words.length) return;
@@ -14,6 +14,7 @@ export function mountPeek():void {
     current?.classList.remove('peeking');
     current=word; word.classList.add('peeking');
     card.replaceChildren(template.content.cloneNode(true));
+    card.style.setProperty('--mx','0'); card.style.setProperty('--my','0');
     card.classList.remove('on');
     // measure, then place above the word, or below it when the top is too close
     const box=word.getBoundingClientRect(), size=card.getBoundingClientRect();
@@ -33,6 +34,13 @@ export function mountPeek():void {
   for (const word of words) {
     word.addEventListener('pointerenter',event=>{if (event.pointerType==='mouse') open(word);});
     word.addEventListener('pointerleave',()=>close());
+    // the map leans a little toward wherever the pointer is on the word
+    word.addEventListener('pointermove',event=>{
+      if (current!==word) return;
+      const box=word.getBoundingClientRect();
+      card.style.setProperty('--mx',(((event.clientX-box.left)/box.width)*2-1).toFixed(3));
+      card.style.setProperty('--my',(((event.clientY-box.top)/box.height)*2-1).toFixed(3));
+    },{passive:true});
     word.addEventListener('focus',()=>open(word));
     word.addEventListener('blur',()=>close(true));
   }
