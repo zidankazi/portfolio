@@ -3,7 +3,7 @@ export const about="I'm a junior at Stevens Institute of Technology studying Com
 export type Role={name:string;href?:string;note:string;role:string;detail?:string};
 export const work:Role[]=[
   {name:'Mavri',note:'creative infrastructure for creative agencies and fine‑tuning image models',role:'Now'},
-  {name:'Trenchant Analytics',note:'real‑time computer vision and tactical maps for military drones',role:'Intern'},
+  {name:'Trenchant Analytics',note:'real‑time computer vision and augmented reality for military drones',role:'Intern'},
 ];
 
 // the long version, for llms.txt and the text page
