@@ -4,8 +4,17 @@ export function mountPeek(signal:AbortSignal):void {
   if (!words.length) return;
   const card=document.createElement('div');
   card.className='peek-card'; card.setAttribute('aria-hidden','true'); document.body.append(card);
-  signal.addEventListener('abort',()=>{card.remove(); clearInterval(cycling);});
   let current:HTMLElement | null=null, closing=0, at=0, cycling=0;
+  signal.addEventListener('abort',()=>{card.remove(); clearInterval(cycling);});
+  // fetch the cards' images once the page is idle so the first hover doesn't open on an empty card
+  const later=(run:()=>void)=>'requestIdleCallback' in window ? requestIdleCallback(run) : setTimeout(run,1500);
+  later(()=>{
+    if (signal.aborted) return;
+    for (const word of words) {
+      const template=document.querySelector<HTMLTemplateElement>('#peek-'+word.dataset.peek);
+      for (const img of template?.content.querySelectorAll('img') ?? []) new Image().src=img.getAttribute('src')!;
+    }
+  });
 
   function open(word:HTMLElement) {
     clearTimeout(closing);
