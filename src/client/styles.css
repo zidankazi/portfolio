@@ -222,11 +222,11 @@ a.end:hover {
   border-radius: 1.5px;
   transition: transform 160ms var(--ease);
 }
-.calendar-day[data-level='0'] { background: #f2f2f2; }
-.calendar-day[data-level='1'] { background: #dcdcdc; }
-.calendar-day[data-level='2'] { background: #b4b4b4; }
-.calendar-day[data-level='3'] { background: #7a7a7a; }
-.calendar-day[data-level='4'] { background: #262626; }
+.calendar-day[data-level='0'] { background: #ebedf0; }
+.calendar-day[data-level='1'] { background: #9be9a8; }
+.calendar-day[data-level='2'] { background: #40c463; }
+.calendar-day[data-level='3'] { background: #30a14e; }
+.calendar-day[data-level='4'] { background: #216e39; }
 .calendar-day:hover,
 .calendar-day:focus-visible {
   transform: scale(1.5);

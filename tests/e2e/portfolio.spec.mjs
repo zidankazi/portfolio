@@ -61,7 +61,7 @@ test('the nav moves between about, writing and projects without reloading, and t
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole('heading',{level:1})).toHaveText('Projects');
   await expect(page.locator('.nav [aria-current="page"]')).toHaveText('Projects');
-  await expect(page.locator('.projects .item')).toHaveCount(8);
+  await expect(page.locator('.projects .item')).toHaveCount(5);
   await expect(page.getByRole('link',{name:'Relic',exact:true})).toHaveAttribute('href','https://tryrelic.io');
   await expect(page.getByRole('link',{name:'Inkling',exact:true})).toHaveAttribute('href','/inkling/');
   await page.locator('.nav').getByRole('link',{name:'Writing'}).click();
@@ -168,7 +168,7 @@ test('crawler discovery and structured profile are available in the first respon
     expect(profile.mainEntity.description).toContain(text);
     expect(html).toContain(text);
   }
-  expect(profile.hasPart).toHaveLength(8);
+  expect(profile.hasPart).toHaveLength(5);
   const robots=await request.get('/robots.txt');
   expect(robots.status()).toBe(200);
   expect(robots.headers()['content-type']).toContain('text/plain');
@@ -239,7 +239,7 @@ test('the page and text profile work without JavaScript',async({browser,request,
   await expect(page.getByRole('heading',{level:1})).toBeVisible();
   await expect(page.getByText(/I'm a junior at Stevens/)).toBeVisible();
   await expect(page.getByText(/Before that, I interned at/)).toBeVisible();
-  await expect(page.locator('li')).toHaveCount(8);
+  await expect(page.locator('li')).toHaveCount(5);
   await expect(page.locator('canvas,script[src],link[rel="stylesheet"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://www.zidankazi.com/');
   await context.close();
