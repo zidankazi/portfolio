@@ -365,13 +365,12 @@ html.motion .ch {
   line-height: 28px;
 }
 
-/* words with a card behind them: the dotted line pulls taut into a solid one */
+/* words with a card behind them: a dotted line that darkens with the word */
 .peek {
   cursor: default;
   padding-bottom: 3px;
-  background: radial-gradient(circle, var(--peek-ink, var(--faint)) 0.9px, transparent 1.1px) left bottom / var(--gap, 4px) 3px repeat-x;
+  background: radial-gradient(circle, var(--peek-ink) 0.9px, transparent 1.1px) left bottom / 4px 3px repeat-x;
   transition:
-    background-size 360ms var(--ease),
     color 240ms ease,
     --peek-ink 240ms ease;
   border-radius: 2px;
@@ -385,9 +384,8 @@ a.peek {
   cursor: pointer;
 }
 .peek.peeking {
-  --gap: 1px;
-  --peek-ink: #0a84ff;
-  color: #0a84ff;
+  --peek-ink: var(--muted);
+  color: var(--fg);
 }
 .peek-card {
   position: fixed;
