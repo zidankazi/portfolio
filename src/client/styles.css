@@ -126,6 +126,7 @@ h2 {
 .end {
   color: var(--muted);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 a.end {
   font-family: var(--mono);
@@ -135,7 +136,6 @@ a.end {
 }
 a.end:hover {
   color: var(--fg);
-  text-decoration-color: transparent;
 }
 /* hovering one row quiets the rest */
 @media (hover: hover) and (pointer: fine) {
@@ -316,7 +316,6 @@ a.end:hover {
   opacity: 1;
 }
 
-
 .title {
   font-family: 'Newsreader', serif;
   font-style: italic;
@@ -407,7 +406,6 @@ a.peek {
     0 0 0 0.5px rgb(0 0 0 / 0.14),
     0 2px 6px rgb(0 0 0 / 0.06),
     0 18px 40px -12px rgb(0 0 0 / 0.3);
-  font-family: -apple-system, BlinkMacSystemFont, 'Schibsted Grotesk', sans-serif;
   opacity: 0;
   scale: 0.94;
   translate: 0 4px;
@@ -610,7 +608,7 @@ a.peek {
   outline: 1px solid var(--hair);
   outline-offset: -1px;
 }
-.meta {
+.track .meta {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -696,7 +694,6 @@ html.motion .bars i {
 }
 .post-head .meta {
   display: flex;
-  flex-direction: row;
   align-items: center;
   gap: 8px;
   font-family: var(--mono);
@@ -864,10 +861,6 @@ html.enter .signature {
   .title {
     font-size: 28px;
   }
-}
-
-.end {
-  font-variant-numeric: tabular-nums;
 }
 
 /* the handle is a link too, quiet until you point at it */

@@ -201,7 +201,7 @@ test('crawler discovery and structured profile are available in the first respon
 });
 
 test('unknown pages redirect home while missing resources stay errors',async({page,request,baseURL})=>{
-  for(const path of ['/missing-page','/studio','/old/path','/old-page.html','/missing-page?from=application']) {
+  for(const path of ['/missing-page','/old/path','/old-page.html','/missing-page?from=application']) {
     const response=await request.get(path,{maxRedirects:0});
     expect(response.status()).toBe(302);
     expect(response.headers().location).toBe('/');

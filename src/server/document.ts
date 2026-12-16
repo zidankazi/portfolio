@@ -64,7 +64,7 @@ function structuredData():string {
   return `<script type="application/ld+json">${JSON.stringify(profile).replace(/</g,'\\u003c')}</script>`;
 }
 
-export function escapeHtml(value: string): string {
+function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]!));
 }
 
@@ -95,14 +95,14 @@ const peek=(kind:string,label:string,href?:string)=>href
 const templates=`<template id="peek-map"><div class="map"><img class="tiles" src="/peek/hoboken-map.webp" alt="" width="1000" height="500"><span class="pin"><img class="me" src="/peek/me.webp" alt="" width="44" height="44"></span></div></template>`;
 
 // the game logos sit right in the sentence, next to their names
-const logo=(src:string,label:string,shape:string,kind:string)=>`<span class="logo-word ${kind}"><img class="logo ${shape}" src="${src}" alt="" width="16" height="16">${label}</span>`;
+const logo=(src:string,label:string,kind:string,tile=false)=>`<span class="logo-word ${kind}"><img class="logo${tile ? ' tile' : ''}" src="${src}" alt="" width="16" height="16">${label}</span>`;
 
 function home():string {
-  const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span></li>`).join('');
+  const roles=work.map(role=>`<li class="item"><span class="name">${text(role.name)}<span class="note">, ${text(role.note)}</span></span></li>`).join('');
   return `<h1 tabindex="-1" class="title signature" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
 <div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m currently in ${peek('map','Hoboken,&nbsp;NJ','https://maps.apple.com/?q=Hoboken,%20NJ')}.</p></div>
 ${section(2,'Work',`<ul class="list roles">${roles}</ul>`)}
-${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${logo('/logos/league.png','League of Legends','crest','league')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${logo('/logos/cs2.jpg','CS2 skins','tile','cs')}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
+${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${logo('/logos/league.png','League of Legends','league')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${logo('/logos/cs2.jpg','CS2 skins','cs',true)}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
 ${section(4,'Listening',`<div id="now-playing" class="listening" aria-live="polite"><p class="soft">I listen to a lot of music.</p></div>`)}
 ${section(5,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, ${link('https://github.com/zidankazi','@zidankazi','handle')}</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, ${link('https://monkeytype.com/profile/zidankazi','zidankazi','handle')}</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Copied</span></button></span></span></li></ul>`)}
 ${templates}`;

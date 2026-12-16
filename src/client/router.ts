@@ -48,7 +48,6 @@ function moveDot(next:Document) {
 }
 
 export function mountRouter(onPage:()=>void):void {
-  if (!('fetch' in window) || !history.pushState) return;
   let turn=0;
 
   async function go(path:string,push:boolean) {

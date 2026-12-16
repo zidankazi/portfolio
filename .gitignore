@@ -1,9 +1,7 @@
 node_modules
-.next
 .env
 .env.*
 .DS_Store
-certificates
 /.claude/
 
 /dist/

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {SpotifyClient, decodeTrack} from '../../src/server/spotify.ts';
 
-const item={name:'A song', artists:[{name:'An artist'}], album:{images:[{url:'https://example.com/album.webp'}]}, external_urls:{spotify:'https://open.spotify.com/track/example'}, duration_ms:120000};
+const item={name:'A song', artists:[{name:'An artist'}], album:{images:[{url:'https://example.com/album.webp'}]}, external_urls:{spotify:'https://open.spotify.com/track/example'}};
 const credentials={id:'test',secret:'test',refresh:'test'};
 
 function transport(responses: Array<Response | Error>, calls: string[] = []): typeof fetch {
@@ -19,11 +19,11 @@ test('missing credentials return an honest empty state without network traffic',
   const client=new SpotifyClient({id:'',secret:'',refresh:''},transport([]));
   assert.equal((await client.getTrack()).title,null);
 });
-test('playing and paused tracks retain valid metadata and progress',async()=>{
+test('playing and paused tracks keep their metadata',async()=>{
   const calls: string[]=[];
   const client=new SpotifyClient(credentials,transport([token(),Response.json({item,is_playing:true,progress_ms:4000}),Response.json({item,is_playing:false,progress_ms:6000})],calls));
   assert.equal((await client.getTrack()).isPlaying,true);
-  const paused=await client.getTrack(); assert.equal(paused.isPlaying,false); assert.equal(paused.progressMs,6000);
+  const paused=await client.getTrack(); assert.equal(paused.isPlaying,false); assert.equal(paused.title,'A song');
   assert.equal(calls.filter(url=>url.includes('/api/token')).length,1);
 });
 test('recent history is used after no content and cached for one minute',async()=>{
@@ -36,7 +36,7 @@ test('recent history is used after no content and cached for one minute',async()
 test('network failure never reports cached playback as still playing',async()=>{
   const client=new SpotifyClient(credentials,transport([token(),Response.json({item,is_playing:true,progress_ms:4000}),new Error('offline')]));
   await client.getTrack(); const fallback=await client.getTrack();
-  assert.equal(fallback.title,'A song'); assert.equal(fallback.isPlaying,false); assert.equal(fallback.progressMs,null);
+  assert.equal(fallback.title,'A song'); assert.equal(fallback.isPlaying,false);
 });
 test('an expired token is cleared and refreshed on the next poll',async()=>{
   const calls: string[]=[];
@@ -54,5 +54,4 @@ test('concurrent widget requests share one token refresh and playback fetch',asy
 test('malformed tracks and non-Spotify URLs are rejected',()=>{
   assert.equal(decodeTrack({name:'episode'}),null);
   assert.equal(decodeTrack({...item,external_urls:{spotify:'javascript:alert(1)'}}),null);
-  assert.equal(decodeTrack({...item,duration_ms:-1})?.durationMs,null);
 });

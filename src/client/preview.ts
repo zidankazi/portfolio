@@ -41,11 +41,10 @@ export function mountPreview(signal:AbortSignal):void {
       card.style.width=width+'px'; card.style.height=height+'px';
       const poster=new Image(); poster.src=project.preview; poster.alt='';
       const nodes:HTMLElement[]=[poster];
-      if (project.motion && !calm.matches) {
-        const clip=project.motion.type==='video' ? Object.assign(document.createElement('video'),{muted:true,loop:true,playsInline:true,autoplay:true}) : new Image();
-        clip.className='motion';
-        clip.addEventListener(clip instanceof HTMLVideoElement ? 'playing' : 'load',()=>clip.classList.add('ready'),{once:true});
-        clip.src=project.motion.src; nodes.push(clip);
+      if (project.video && !calm.matches) {
+        const clip=Object.assign(document.createElement('video'),{className:'motion',muted:true,loop:true,playsInline:true,autoplay:true});
+        clip.addEventListener('playing',()=>clip.classList.add('ready'),{once:true});
+        clip.src=project.video; nodes.push(clip);
       }
       card.replaceChildren(...nodes);
       if (fresh) {y=target=Math.max(16,Math.min(innerHeight-height-16,pointer-height/2)); step();}

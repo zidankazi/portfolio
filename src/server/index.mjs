@@ -8,30 +8,45 @@ import {SpotifyClient} from './spotify.ts';
 
 const client=new SpotifyClient({id:process.env.SPOTIFY_CLIENT_ID??'',secret:process.env.SPOTIFY_CLIENT_SECRET??'',refresh:process.env.SPOTIFY_REFRESH_TOKEN??''});
 
-const types={'.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.mp4':'video/mp4','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8'};
+const types={'.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.mp4':'video/mp4','.ico':'image/x-icon'};
 
-const cacheFor=path=>path.startsWith('/assets/')||path.startsWith('/fonts/')?'public, max-age=31536000, immutable':path.startsWith('/shared/')?'public, max-age=300, stale-while-revalidate=604800':'no-cache';
+// fingerprinted builds last forever; /shared is linked by name from /inkling; everything else
+// revalidates (on vercel, public/ is served by the platform and never reaches this)
+const cacheFor=path=>path.startsWith('/assets/')?'public, max-age=31536000, immutable':path.startsWith('/shared/')?'public, max-age=300, stale-while-revalidate=604800':'no-cache';
+
+// "bytes=start-end", "bytes=start-" or "bytes=-suffix"; null if it can't be satisfied
+function byteRange(header,size) {
+  const match=/^bytes=(\d*)-(\d*)$/.exec(header);
+  if(!match || (!match[1] && !match[2])) return null;
+  const start=match[1] ? Number(match[1]) : Math.max(0,size-Number(match[2]));
+  const end=match[1] && match[2] ? Math.min(size-1,Number(match[2])) : size-1;
+  return start<=end && start<size ? {start,end} : null;
+}
 
 async function serveFile(req,res,path) {
   const root=resolve(path.startsWith('/assets/')||path.startsWith('/shared/')?'dist':'public');
   const file=resolve(root,'.'+path);
   if(!file.startsWith(root+sep)) return false;
+  let body;
   try {
-    const info=await stat(file);
-    if(!info.isFile()) return false;
-    const body=await readFile(file);
-    const headers={'Accept-Ranges':'bytes','Content-Type':types[extname(file)]??'application/octet-stream','Cache-Control':cacheFor(path)};
-    if(req.headers.range) {
-      const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
-      let start=range?.[1]?Number(range[1]):Math.max(0,body.length-Number(range?.[2]??0));
-      let end=range?.[1]?range[2]?Math.min(body.length-1,Number(range[2])):body.length-1:body.length-1;
-      if(!range || !range[1]&&!range[2] || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start>end || start>=body.length) {res.writeHead(416,{'Content-Range':`bytes */${body.length}`});res.end();return true;}
-      res.writeHead(206,{...headers,'Content-Range':`bytes ${start}-${end}/${body.length}`,'Content-Length':end-start+1});
-      res.end(req.method==='HEAD'?undefined:body.subarray(start,end+1));return true;
-    }
-    res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream','Cache-Control':cacheFor(path),'Content-Length':body.length});
-    res.end(req.method==='HEAD'?undefined:body);return true;
-  } catch(error) { if(error.code==='ENOENT'||error.code==='ENOTDIR') return false;throw error; }
+    if(!(await stat(file)).isFile()) return false;
+    body=await readFile(file);
+  } catch(error) {
+    if(error.code==='ENOENT'||error.code==='ENOTDIR') return false;
+    throw error;
+  }
+  const headers={'Accept-Ranges':'bytes','Content-Type':types[extname(file)]??'application/octet-stream','Cache-Control':cacheFor(path)};
+  let status=200;
+  if(req.headers.range) {
+    const range=byteRange(req.headers.range,body.length);
+    if(!range) {res.writeHead(416,{'Content-Range':`bytes */${body.length}`});res.end();return true;}
+    headers['Content-Range']=`bytes ${range.start}-${range.end}/${body.length}`;
+    body=body.subarray(range.start,range.end+1);
+    status=206;
+  }
+  res.writeHead(status,{...headers,'Content-Length':body.length});
+  res.end(req.method==='HEAD'?undefined:body);
+  return true;
 }
 
 export async function handler(req,res) {

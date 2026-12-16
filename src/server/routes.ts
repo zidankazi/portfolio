@@ -4,7 +4,7 @@ import type {SpotifyClient} from './spotify.js';
 
 export async function response(path: string, client: SpotifyClient, script: string, stylesheet: string) {
   const base = {status: 200, content_type: 'text/html; charset=utf-8', cache_control: 'no-store', headers: {} as Record<string,string>};
-  if (path === '/api/spotify' || path === '/api/spotify/now-playing') return {...base, content_type: 'application/json; charset=utf-8', body: JSON.stringify(await client.getTrack())};
+  if (path === '/api/spotify/now-playing') return {...base, content_type: 'application/json; charset=utf-8', body: JSON.stringify(await client.getTrack())};
   if (path === '/manifest.webmanifest') return {...base, content_type: 'application/manifest+json', cache_control: 'public, max-age=3600', body: JSON.stringify(manifest)};
   if (path === '/robots.txt') return {...base, content_type: 'text/plain; charset=utf-8', cache_control: 'public, max-age=3600', body: `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n`};
   if (path === '/sitemap.xml') return {...base, content_type: 'application/xml; charset=utf-8', cache_control: 'public, max-age=3600', body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'writing', 'projects', ...posts.filter(post => !post.draft).map(post => postPath(post).slice(1))].map(path => `<url><loc>${siteUrl}${path}</loc></url>`).join('')}</urlset>\n`};

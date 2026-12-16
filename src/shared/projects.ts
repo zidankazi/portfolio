@@ -5,14 +5,14 @@ export type Project = {
   href: string;
   code?: string;
   preview: string;
-  motion?: {type: 'video' | 'gif'; src: string};
+  video?: string;
   size: [number, number];
 };
 
 export const projects: Project[] = [
   {title: 'Inkling', blurb: 'a 29 KB model that highlights any language', description: 'A learned syntax highlighter. A 29 KB model reads code in any language and labels each token, running in the browser on the GPU.', href: '/inkling/', code: 'https://github.com/zidankazi/inkling', preview: '/projects/inkling.webp', size: [560, 294]},
-  {title: 'Relic', blurb: 'shared memory for teams and AI agents', description: "A shared memory for teams and AI agents. It connects to the tools a company already uses and answers agent queries over MCP, with a source behind every fact. I co-founded it.", href: 'https://tryrelic.io', preview: '/projects/relic-loop-poster.webp', size: [840, 487], motion: {type: 'video', src: '/projects/relic-loop.mp4'}},
-  {title: 'Roster', blurb: 'a terminal multiplexer for Claude Code agents', description: 'Terminal multiplexer for Claude Code agents. Run several in real panes and see which one is blocked, working, or done, plus the exact prompt each one is waiting on.', href: 'https://roster-dev.vercel.app', code: 'https://github.com/zidankazi/roster', preview: '/projects/roster-demo-poster.webp', size: [840, 487], motion: {type: 'video', src: '/projects/roster-demo.mp4'}},
-  {title: 'Hide and seek', blurb: 'self-play agents that learn to use tools', description: "Multi-agent hide and seek trained with self-play PPO, reproducing the emergent tool use from OpenAI's 2019 paper.", href: 'https://github.com/zidankazi/hide-and-seek', preview: '/projects/hide-and-seek.webp', size: [465, 560], motion: {type: 'gif', src: '/projects/hide-and-seek.gif'}},
-  {title: 'Orbital', blurb: 'a satellite tracker that draws Earth in ASCII', description: 'Real-time satellite tracker for the terminal. Renders Earth as a 3D ASCII globe and tracks satellites with live SGP4 orbits.', href: 'https://github.com/zidankazi/orbital', preview: '/projects/orbital.webp', size: [840, 486], motion: {type: 'gif', src: '/projects/orbital.gif'}},
+  {title: 'Relic', blurb: 'shared memory for teams and AI agents', description: "A shared memory for teams and AI agents. It connects to the tools a company already uses and answers agent queries over MCP, with a source behind every fact. I co-founded it.", href: 'https://tryrelic.io', preview: '/projects/relic-loop-poster.webp', size: [840, 487], video: '/projects/relic-loop.mp4'},
+  {title: 'Roster', blurb: 'a terminal multiplexer for Claude Code agents', description: 'Terminal multiplexer for Claude Code agents. Run several in real panes and see which one is blocked, working, or done, plus the exact prompt each one is waiting on.', href: 'https://roster-dev.vercel.app', code: 'https://github.com/zidankazi/roster', preview: '/projects/roster-demo-poster.webp', size: [840, 487], video: '/projects/roster-demo.mp4'},
+  {title: 'Hide and seek', blurb: 'self-play agents that learn to use tools', description: "Multi-agent hide and seek trained with self-play PPO, reproducing the emergent tool use from OpenAI's 2019 paper.", href: 'https://github.com/zidankazi/hide-and-seek', preview: '/projects/hide-and-seek.webp', size: [465, 560], video: '/projects/hide-and-seek.mp4'},
+  {title: 'Orbital', blurb: 'a satellite tracker that draws Earth in ASCII', description: 'Real-time satellite tracker for the terminal. Renders Earth as a 3D ASCII globe and tracks satellites with live SGP4 orbits.', href: 'https://github.com/zidankazi/orbital', preview: '/projects/orbital.webp', size: [840, 486], video: '/projects/orbital.mp4'},
 ];

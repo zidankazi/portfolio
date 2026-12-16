@@ -3,7 +3,6 @@ import type {Track} from '../shared/track.js';
 type Credentials = {id: string; secret: string; refresh: string};
 type ObjectValue = Record<string, unknown>;
 const object = (value: unknown): ObjectValue => value !== null && typeof value === 'object' ? value as ObjectValue : {};
-const milliseconds = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 
 export function decodeTrack(value: unknown): Track | null {
   const item = object(value);
@@ -14,7 +13,7 @@ export function decodeTrack(value: unknown): Track | null {
   return {
     title: item.name, artist: item.artists.map(artist => object(artist).name).filter(name => typeof name === 'string').join(', '),
     url, albumArt: typeof image === 'string' && image.startsWith('https://') ? image : null,
-    isPlaying: false, progressMs: null, durationMs: milliseconds(item.duration_ms),
+    isPlaying: false,
   };
 }
 
@@ -31,7 +30,7 @@ export class SpotifyClient {
   }
 
   private fallback(): Track {
-    return {...this.last, isPlaying: false, progressMs: null};
+    return {...this.last, isPlaying: false};
   }
   private async request(url: string, options: RequestInit = {}): Promise<Response> {
     const result = await this.transport(url, {...options, signal: AbortSignal.timeout(10_000)});
@@ -63,7 +62,7 @@ export class SpotifyClient {
         const body = object(await current.json());
         const track = decodeTrack(body.item);
         if (track) {
-          this.last = {...track, isPlaying: body.is_playing === true, progressMs: milliseconds(body.progress_ms)};
+          this.last = {...track, isPlaying: body.is_playing === true};
           return this.last;
         }
       }
