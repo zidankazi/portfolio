@@ -10,7 +10,7 @@ const client=new SpotifyClient({id:process.env.SPOTIFY_CLIENT_ID??'',secret:proc
 
 const types={'.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.mp4':'video/mp4','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8'};
 
-const cacheFor=path=>path.startsWith('/assets/')||path.startsWith('/fonts/')?'public, max-age=31536000, immutable':path.startsWith('/shared/')?'public, max-age=300, stale-while-revalidate=604800':'public, max-age=3600';
+const cacheFor=path=>path.startsWith('/assets/')||path.startsWith('/fonts/')?'public, max-age=31536000, immutable':path.startsWith('/shared/')?'public, max-age=300, stale-while-revalidate=604800':'no-cache';
 
 async function serveFile(req,res,path) {
   const root=resolve(path.startsWith('/assets/')||path.startsWith('/shared/')?'dist':'public');
