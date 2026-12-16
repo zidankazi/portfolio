@@ -27,6 +27,19 @@ test('the home page lists work and links, and external links open in a new tab',
   expect(errors).toEqual([]);
 });
 
+test('the dot picks up where the last page left it after a full page load',async({page})=>{
+  await page.addInitScript(()=>{window.dots=[];const tick=()=>{const dot=document.querySelector('.nav-dot');if(dot && getComputedStyle(dot).visibility!=='hidden') {const box=dot.getBoundingClientRect();window.dots.push([box.left,box.top]);}requestAnimationFrame(tick);};requestAnimationFrame(tick);});
+  await page.goto('/projects');
+  const from=await page.locator('.nav-dot').boundingBox();
+  await page.goto('/');
+  await page.waitForTimeout(800);
+  const to=await page.locator('.nav-dot').boundingBox();
+  const dots=await page.evaluate(()=>window.dots);
+  expect(Math.hypot(dots[0][0]-from.x,dots[0][1]-from.y)).toBeLessThan(8);
+  expect(Math.hypot(dots.at(-1)[0]-to.x,dots.at(-1)[1]-to.y)).toBeLessThan(1);
+  expect(new Set(dots.map(dot=>dot.join())).size).toBeGreaterThan(5);
+});
+
 test('the nav moves between about, writing and projects without reloading, and the dot travels',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/');
@@ -125,17 +138,19 @@ test('the contribution graph renders, shows tooltips and moves with arrow keys',
   await expect(days.nth(364-7)).toBeFocused();
 });
 
-test('posts render from markdown with curly quotes and heading links',async({page,request})=>{
+test('writing lists the inkling write-up, and posts render from markdown with curly quotes',async({page,request})=>{
   await page.goto('/writing');
-  const posts=page.locator('.posts .item');
-  if(!await posts.count()) { await expect(page.getByText('Nothing here yet.')).toBeVisible(); return; }
-  await posts.first().getByRole('link').click();
-  await expect(page).toHaveURL(/\/writing\/[\w-]+$/);
-  await expect(page.locator('.post-head time')).toBeVisible();
-  await expect(page.locator('.prose')).not.toContainText("'");
+  await expect(page.locator('.posts a[href="/inkling/"]')).toHaveCount(1);
   const feed=await request.get('/writing/feed.xml');
   expect(feed.status()).toBe(200);
   expect(feed.headers()['content-type']).toContain('application/rss+xml');
+  expect(await feed.text()).toContain('<link>https://www.zidankazi.com/inkling/</link>');
+  const local=page.locator('.posts a[href^="/writing/"]');
+  if(!await local.count()) return;
+  await local.first().click();
+  await expect(page).toHaveURL(/\/writing\/[\w-]+$/);
+  await expect(page.locator('.post-head time')).toBeVisible();
+  await expect(page.locator('.prose')).not.toContainText("'");
 });
 
 test('crawler discovery and structured profile are available in the first response',async({request})=>{
@@ -215,7 +230,9 @@ test('the page and text profile work without JavaScript',async({browser,request,
   await page.goto(baseURL+'/projects');
   await expect(page.getByRole('link',{name:'Relic',exact:true})).toHaveAttribute('href','https://tryrelic.io');
   expect((await request.get('/projects/',{maxRedirects:0})).headers().location).toBe('/projects');
-  expect((await request.get('/inkling/',{maxRedirects:0})).headers().location).toBe('https://www.zidankazi.com/inkling/');
+  // locally /inkling goes to the live page, unless INKLING_ORIGIN points at a running copy
+  const inkling=await request.get('/inkling/',{maxRedirects:0});
+  if(inkling.status()!==200) expect(inkling.headers().location).toBe('https://www.zidankazi.com/inkling/');
   expect((await (await request.get('/manifest.webmanifest')).json()).name).toBe('Zidan Kazi');
   const video=await request.get('/projects/roster-demo.mp4',{headers:{Range:'bytes=0-100'}});expect(video.status()).toBe(206);
   await page.goto(baseURL+'/profile');

@@ -14,13 +14,24 @@ try {
   sessionStorage.removeItem(key);
 } catch {}
 if (carried && (Date.now()-carried.at>4000 || carried.width!==innerWidth)) carried=null;
+
+function land() {
+  const dot=document.querySelector<HTMLElement>('.nav-dot');
+  root.classList.remove('carry');
+  if (!dot || !carried) return;
+  const box=dot.getBoundingClientRect();
+  slide(dot,carried.x-box.left,carried.y-box.top);
+  carried=null;
+}
+// pagereveal says whether a view transition is already taking the dot across. it can come
+// after DOMContentLoaded, so where it exists the dot waits for it
+const reveal='onpagereveal' in window;
 if (carried) {
   root.classList.add('carry');
-  addEventListener('pagereveal',event=>{
-    if (!(event as Event & {viewTransition?:unknown}).viewTransition) return;
-    carried=null;
-    root.classList.remove('carry');
-  });
+  if (reveal) addEventListener('pagereveal',event=>{
+    if ((event as Event & {viewTransition?:unknown}).viewTransition) carried=null;
+    land();
+  },{once:true});
 }
 
 function mountClock(nav:HTMLElement) {
@@ -74,15 +85,10 @@ function mountPrefetch() {
 }
 
 function mount() {
+  if (!reveal) land();
   const nav=document.querySelector<HTMLElement>('.nav');
-  root.classList.remove('carry');
   if (!nav) return;
   mountClock(nav); mountPull(nav); mountPrefetch();
-  const dot=nav.querySelector<HTMLElement>('.nav-dot');
-  if (dot && carried) {
-    const box=dot.getBoundingClientRect();
-    slide(dot,carried.x-box.left,carried.y-box.top);
-  }
   addEventListener('pagehide',()=>{
     const box=nav.querySelector('.nav-dot')?.getBoundingClientRect();
     if (!box || box.bottom<0 || box.top>innerHeight) return;

@@ -148,6 +148,7 @@ html {
   }
   .nav {
     position: static;
+    justify-self: stretch;
     width: auto;
     display: flex;
     align-items: baseline;
