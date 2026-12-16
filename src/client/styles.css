@@ -439,7 +439,7 @@ a.peek {
    the right, no big city label. the source is 2x, so 500px wide keeps it sharp */
 .tiles {
   position: absolute;
-  left: -180px;
+  left: -140px;
   top: -10px;
   width: 500px;
   height: auto;
@@ -455,7 +455,7 @@ a.peek {
     scale: 1.08;
   }
 }
-/* a find my person: the photo in a thin frosted ring, floating a little off the map */
+/* a find my person: the photo in a thin frosted ring, already there when the card opens */
 .pin {
   position: absolute;
   left: 50%;
@@ -477,15 +477,6 @@ a.peek {
   width: 39px;
   height: 39px;
   border-radius: 50%;
-}
-.peek-card.on .pin {
-  animation: drop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
-}
-@keyframes drop {
-  from {
-    transform: translateY(-10px) scale(0.6);
-    opacity: 0;
-  }
 }
 /* logos ride along with their words; on hover the words take the game's color */
 .logo-word {
