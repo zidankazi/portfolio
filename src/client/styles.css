@@ -383,9 +383,16 @@ html.motion .ch {
 a.peek {
   cursor: pointer;
 }
+/* each word takes a color from its own card: the river at night, a plate of paella */
 .peek.peeking {
-  --peek-ink: #c8553d;
-  color: #c8553d;
+  --peek-ink: var(--hue);
+  color: var(--hue);
+}
+[data-peek='map'] {
+  --hue: #3e5585;
+}
+[data-peek='food'] {
+  --hue: #c8553d;
 }
 .peek-card {
   position: fixed;
