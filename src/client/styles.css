@@ -524,7 +524,7 @@ a.peek {
   }
 }
 
-/* spotify, tinted by the cover */
+/* spotify: the cover on the left, and the same cover blurred into the whole card behind it */
 .listening .lead {
   margin-bottom: 12px;
 }
@@ -532,102 +532,86 @@ a.peek {
   position: relative;
   isolation: isolate;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px 12px 12px;
-  border-radius: 14px;
+  gap: 16px;
+  height: 100px;
+  padding: 10px;
+  border-radius: 16px;
   overflow: hidden;
-  background: #fafafa;
-  box-shadow: inset 0 0 0 1px var(--hair);
-  transition:
-    box-shadow 240ms ease,
-    scale 240ms var(--ease);
+  background: #2a2a2a;
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.08);
+  transition: box-shadow 240ms ease;
 }
 .track:hover {
   box-shadow:
-    inset 0 0 0 1px rgb(0 0 0 / 0.1),
-    0 8px 24px -12px rgb(0 0 0 / 0.25);
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 10px 28px -12px rgb(0 0 0 / 0.35);
 }
-.track:active {
-  scale: 0.99;
+.wash {
+  position: absolute;
+  inset: -40%;
+  z-index: -2;
+  width: 180%;
+  height: 180%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.4);
 }
-/* a pool of the cover's color follows the pointer around the card */
-.spot {
+/* light from the top left, shade toward the words so they stay readable */
+.track::after {
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  opacity: 0;
-  background: radial-gradient(180px circle at var(--sx, 50%) var(--sy, 50%), rgb(var(--a, 120 120 120) / 0.3), transparent 70%);
-  transition: opacity 500ms ease;
-}
-.track:hover .spot {
-  opacity: 1;
-}
-.glow {
-  position: absolute;
-  inset: -60%;
-  z-index: -1;
-  opacity: 0;
-  background:
-    radial-gradient(ellipse at 22% 35%, rgb(var(--a, 0 0 0) / 0.42), transparent 50%),
-    radial-gradient(ellipse at 76% 55%, rgb(var(--b, 0 0 0) / 0.32), transparent 48%);
-  filter: blur(28px);
-  transition: opacity 700ms ease;
-}
-.track.tinted .glow {
-  opacity: 1;
-}
-.grain {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.22;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px;
+  background: linear-gradient(110deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.38) 70%);
 }
 .art {
-  width: 44px;
-  height: 44px;
+  width: 80px;
+  height: 80px;
   flex: none;
-  border-radius: 7px;
+  border-radius: 10px;
   overflow: hidden;
-  background: #eee;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.3);
 }
 .art img {
   display: block;
   width: 100%;
   height: 100%;
-  outline: 1px solid var(--hair);
-  outline-offset: -1px;
 }
 .track .meta {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  flex: 1;
+  justify-content: flex-end;
+  align-items: flex-end;
+  text-align: right;
   line-height: 20px;
 }
 .song,
 .artist {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .song {
-  font-weight: 500;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.94);
 }
 .artist {
-  font-size: 13px;
-  color: var(--muted);
+  color: rgb(255 255 255 / 0.68);
 }
 .side {
+  position: absolute;
+  top: 10px;
+  right: 10px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 8px;
-  color: rgb(0 0 0 / 0.28);
+  color: rgb(255 255 255 / 0.85);
 }
 .side svg {
   width: 18px;
@@ -643,7 +627,7 @@ a.peek {
   width: 2.5px;
   height: 30%;
   border-radius: 1px;
-  background: rgb(var(--a, 0 0 0) / 0.6);
+  background: rgb(255 255 255 / 0.75);
 }
 html.motion .bars i {
   animation: eq 1.2s ease-in-out infinite;

@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 const calendar={contributions:Array.from({length:365},(_,index)=>({date:new Date(Date.UTC(2025,9,14+index)).toISOString().slice(0,10),count:index%5,level:index%5}))};
 const cover='https://i.scdn.co/image/portfolio-test-cover';
-const track={title:'Test track',artist:'Test artist',url:'https://open.spotify.com/track/test',albumArt:cover,isPlaying:true,progressMs:30000,durationMs:120000};
+const track={title:'Test track',artist:'Test artist',url:'https://open.spotify.com/track/test',albumArt:cover,isPlaying:true};
 
 test.beforeEach(async({page})=>{
   await page.route('**/github-contributions-api.jogruber.de/**',route=>route.fulfill({json:calendar}));
