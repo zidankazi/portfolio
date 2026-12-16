@@ -441,16 +441,6 @@ a.peek {
   width: 500px;
   height: auto;
   max-width: none;
-  transform: translate(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -4px));
-  transition: transform 600ms var(--ease);
-}
-.peek-card.on .tiles {
-  animation: settle 900ms var(--ease) both;
-}
-@keyframes settle {
-  from {
-    scale: 1.08;
-  }
 }
 /* a find my person: the photo in a thin frosted ring, already there when the card opens */
 .pin {

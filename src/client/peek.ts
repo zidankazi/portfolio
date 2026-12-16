@@ -26,7 +26,6 @@ export function mountPeek(signal:AbortSignal):void {
     card.replaceChildren(template.content.cloneNode(true));
     card.dataset.kind=word.dataset.peek;
     show(0);
-    card.style.setProperty('--mx','0'); card.style.setProperty('--my','0');
     card.classList.remove('on');
     // measure, then place above the word, or below it when the top is too close
     const box=word.getBoundingClientRect(), size=card.getBoundingClientRect();
@@ -59,13 +58,10 @@ export function mountPeek(signal:AbortSignal):void {
   for (const word of words) {
     word.addEventListener('pointerenter',event=>{if (event.pointerType==='mouse') open(word);});
     word.addEventListener('pointerleave',()=>close());
-    // the map leans a little toward wherever the pointer is on the word
     word.addEventListener('pointermove',event=>{
       if (current!==word) return;
       const box=word.getBoundingClientRect();
       scrub((event.clientX-box.left)/box.width);
-      card.style.setProperty('--mx',(((event.clientX-box.left)/box.width)*2-1).toFixed(3));
-      card.style.setProperty('--my',(((event.clientY-box.top)/box.height)*2-1).toFixed(3));
     },{passive:true});
     // a mouse already opened it on hover; otherwise flip through on a timer
     word.addEventListener('focus',()=>{
