@@ -69,6 +69,9 @@ function mountSpotify(signal:AbortSignal) {
     card.append(glow,spot,grain,art,meta,side);
     slot!.replaceChildren(lead,card);
   }
+  // until the first answer, the intro says it's checking
+  const checking=element('span','shimmer','Checking Spotify');
+  slot.querySelector('p')?.append(' ',checking);
   async function poll() {
     if (loading || document.hidden) return;
     loading=true;
@@ -78,7 +81,7 @@ function mountSpotify(signal:AbortSignal) {
       const track=await response.json() as Track;
       if (typeof track.isPlaying!=='boolean') throw new Error('Invalid track');
       paint(track);
-    } catch { /* keep whatever is showing */ } finally {loading=false;}
+    } catch { /* keep whatever is showing */ } finally {loading=false; checking.remove();}
   }
   const timer=setInterval(poll,30_000);
   signal.addEventListener('abort',()=>clearInterval(timer));
@@ -151,6 +154,7 @@ function mountCalendar(signal:AbortSignal) {
   }
   async function load() {
     container!.setAttribute('aria-busy','true');
+    if (!rendered) container!.querySelector('.calendar-caption')?.replaceChildren(element('span','shimmer','Counting contributions'));
     try {
       const response=await fetch('https://github-contributions-api.jogruber.de/v4/zidankazi?y=last',{signal:AbortSignal.timeout(12_000)});
       if (!response.ok) throw new Error('Unavailable');

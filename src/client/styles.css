@@ -874,3 +874,27 @@ a.handle:hover {
 h1:focus {
   outline: none;
 }
+
+/* waiting on spotify or github: a soft band of light passes over the words until they answer */
+.shimmer {
+  color: transparent;
+  background: linear-gradient(90deg, var(--faint) 40%, #6b6b6b 50%, var(--faint) 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 1.8s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    background: none;
+    color: var(--faint);
+  }
+}
