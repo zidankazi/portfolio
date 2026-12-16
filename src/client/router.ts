@@ -1,7 +1,8 @@
 // switches between about, writing and projects without a full reload, so the nav stays
 // on screen and the dot can actually travel. anything unexpected falls back to a normal load
+import {slide} from './slide.js';
+
 const pages=/^\/(?:writing(?:\/[\w-]+)?|projects)?$/;
-const ease='cubic-bezier(0.22, 1, 0.36, 1)';
 const cache=new Map<string,Promise<string>>();
 
 function load(path:string):Promise<string> {
@@ -23,11 +24,10 @@ const internal=(link:HTMLAnchorElement | null)=>{
   return url.origin===location.origin && pages.test(url.pathname) ? url : null;
 };
 
-// the dot is one element; move it to the new link, then play the distance back as a slide
-// that stretches along the way, like a drop of ink being dragged
+// the dot is one element; move it to the new link and slide it over from where it was
 function moveDot(next:Document) {
   const nav=document.querySelector<HTMLElement>('.nav');
-  const dot=nav?.querySelector<HTMLElement>('.dot');
+  const dot=nav?.querySelector<HTMLElement>('.nav-dot');
   if (!nav) return;
   const links=[...nav.querySelectorAll<HTMLAnchorElement>('.links a')];
   const wanted=[...next.querySelectorAll<HTMLAnchorElement>('.nav .links a')];
@@ -44,15 +44,7 @@ function moveDot(next:Document) {
   target.prepend(dot);
   const to=dot.getBoundingClientRect();
   dot.style.transition='';
-  const dx=from.left-to.left, dy=from.top-to.top;
-  if (!document.documentElement.classList.contains('motion') || (!dx && !dy)) return;
-  const across=Math.abs(dx)>Math.abs(dy);
-  const stretch=1+Math.min(1.6,Math.hypot(dx,dy)/40);
-  dot.animate([
-    {transform:`translate(${dx}px, ${dy}px)`},
-    {transform:`translate(${dx*0.45}px, ${dy*0.45}px) scale(${across ? stretch : 1}, ${across ? 1 : stretch})`,offset:0.45},
-    {transform:'none'},
-  ],{duration:560,easing:ease});
+  slide(dot,from.left-to.left,from.top-to.top);
 }
 
 export function mountRouter(onPage:()=>void):void {
@@ -83,7 +75,7 @@ export function mountRouter(onPage:()=>void):void {
     main.replaceChildren(...[...fresh.childNodes].map(node=>document.importNode(node,true)));
     scrollTo({top:0,behavior:'instant'});
     onPage();
-    if (moving) main.animate([{opacity:0,filter:'blur(2px)',transform:'translateY(4px)'},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:380,easing:ease});
+    if (moving) main.animate([{opacity:0,filter:'blur(2px)',transform:'translateY(4px)'},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:380,easing:'cubic-bezier(0.22, 1, 0.36, 1)'});
     main.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});
   }
 

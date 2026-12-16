@@ -1,0 +1,197 @@
+/* the sidebar. every page on the domain loads this, /inkling included, so it only
+   styles its own classes and brings its own values */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* the nav hangs in the left gutter, the column stays centered */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 600px) minmax(0, 1fr);
+  column-gap: 56px;
+  padding: 112px 24px 160px;
+}
+.shell > main {
+  grid-column: 2;
+  min-width: 0;
+}
+.nav {
+  grid-column: 1;
+  justify-self: end;
+  align-self: start;
+  position: sticky;
+  top: 112px;
+  width: 120px;
+  padding: 4px 28px 4px 0;
+  border-right: 1px solid #ededed;
+  text-align: right;
+  view-transition-name: nav;
+}
+.nav .links {
+  display: flex;
+  flex-direction: column;
+}
+.nav a {
+  position: relative;
+  font-family: 'Newsreader', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 28px;
+  color: #b5b5b5;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+.nav a:hover {
+  color: #8a8a8a;
+}
+.nav a[aria-current] {
+  color: #171717;
+}
+.nav a:focus-visible {
+  outline: 1.5px solid #171717;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* a dot riding the rule marks where you are, and slides between pages */
+.nav-dot {
+  position: absolute;
+  right: -28.5px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px -2.5px 0 0;
+  border-radius: 50%;
+  background: #171717;
+  box-shadow: 0 0 0 3px #fff;
+  view-transition-name: nav-dot;
+  /* leans toward whichever page you're about to pick, like it's being pulled */
+  translate: 0 calc(var(--pull, 0) * 8px);
+  scale: 1 calc(1 + var(--stretch, 0) * 0.9);
+  transition:
+    translate 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* arriving from another app: hidden until it can start where the last page left it */
+.carry .nav-dot {
+  visibility: hidden;
+}
+
+.clock {
+  margin: 20px 0 0;
+  font-family: 'Fragment Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  color: #b5b5b5;
+  font-variant-numeric: tabular-nums;
+}
+.clock .sec {
+  display: inline-block;
+  max-width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+  opacity: 0;
+  transition:
+    max-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+}
+.clock:hover .sec {
+  max-width: 3ch;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clock .colon {
+    animation: tick 2s steps(1) infinite;
+  }
+}
+@keyframes tick {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* moving between pages: the nav stays, the page crossfades, the dot slides */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root) {
+  animation: page-out 160ms ease both;
+}
+::view-transition-new(root) {
+  animation: page-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-group(nav-dot) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+    filter: blur(2px);
+  }
+}
+
+@media (max-width: 900px) {
+  .shell {
+    display: block;
+    max-width: 648px;
+    margin: 0 auto;
+    padding: 40px 24px 96px;
+  }
+  .nav {
+    position: static;
+    width: auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 56px;
+    padding: 0 0 10px;
+    border-right: 0;
+    border-bottom: 1px solid #ededed;
+    text-align: left;
+  }
+  .nav .links {
+    flex-direction: row;
+    gap: 20px;
+  }
+  .nav-dot {
+    translate: calc(var(--pull, 0) * 14px) 0;
+    scale: calc(1 + var(--stretch, 0) * 0.9) 1;
+    right: 50%;
+    top: auto;
+    bottom: -10.5px;
+    margin: 0 -2.5px -2.5px 0;
+  }
+  .clock {
+    margin: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 28px 20px 80px;
+  }
+  .nav {
+    margin-bottom: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-dot {
+    translate: 0 0;
+    scale: 1;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

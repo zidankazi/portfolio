@@ -30,7 +30,7 @@ test('the home page lists work and links, and external links open in a new tab',
 test('the nav moves between about, writing and projects without reloading, and the dot travels',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/');
-  await page.evaluate(()=>{window.stayed=true;window.dots=new Set();const tick=()=>{const dot=document.querySelector('.dot');if(dot) {const box=dot.getBoundingClientRect();window.dots.add(Math.round(box.left)+','+Math.round(box.top));};requestAnimationFrame(tick);};tick();});
+  await page.evaluate(()=>{window.stayed=true;window.dots=new Set();const tick=()=>{const dot=document.querySelector('.nav-dot');if(dot) {const box=dot.getBoundingClientRect();window.dots.add(Math.round(box.left)+','+Math.round(box.top));};requestAnimationFrame(tick);};tick();});
   await page.locator('.nav').getByRole('link',{name:'Projects'}).click();
   await expect(page).toHaveURL(/\/projects$/);
   expect(await page.evaluate(()=>window.stayed)).toBe(true);

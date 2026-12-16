@@ -1,6 +1,6 @@
 import {projects} from '../shared/projects.js';
 import {about,outside,story,work} from '../shared/bio.js';
-import {longDate,type Post} from '../shared/writing.js';
+import {longDate,postPath,type Post} from '../shared/writing.js';
 import writing from '../../dist/writing.json' with {type:'json'};
 
 export const siteUrl='https://www.zidankazi.com/';
@@ -30,7 +30,7 @@ export function profileMarkdown():string {
     const links=[`[Open](${absolute(project.href)})`,...(project.code ? [`[Code](${project.code})`] : [])];
     return `### ${project.title}\n\n${project.description}\n\n${links.join(' / ')}`;
   }).join('\n\n');
-  const essays=posts.length ? `\n\n## Writing\n\n${posts.map(post=>`- [${post.title}](${siteUrl}writing/${post.slug}) (${post.date})`).join('\n')}` : '';
+  const essays=posts.length ? `\n\n## Writing\n\n${posts.map(post=>`- [${post.title}](${absolute(postPath(post))}) (${post.date})`).join('\n')}` : '';
   return `# Zidan Kazi\n\n${story.join('\n\n')}\n\n${outside}\n\n## Projects\n\n${list}${essays}\n\n## Contact\n\n[Email](mailto:hi@zidankazi.com) / [GitHub](https://github.com/zidankazi)\n`;
 }
 
@@ -116,14 +116,14 @@ ${section(2,'Activity',`<div id="github-activity" aria-label="GitHub contributio
 }
 
 function writingPage():string {
-  const list=posts.map(post=>`<li class="item"><span class="name">${link('/writing/'+post.slug,escapeHtml(post.title))}${post.draft ? '<span class="draft">draft</span>' : ''}</span><time class="end" datetime="${post.date}">${longDate(post.date)}</time></li>`).join('');
+  const list=posts.map(post=>`<li class="item"><span class="name">${link(postPath(post),escapeHtml(post.title))}${post.draft ? '<span class="draft">draft</span>' : ''}</span><time class="end" datetime="${post.date}">${longDate(post.date)}</time></li>`).join('');
   return `<h1 tabindex="-1" class="title" style="--i:0">Writing</h1>
 <div class="rise" style="--i:1">${posts.length ? `<ul class="list posts">${list}</ul>` : '<p class="soft">Nothing here yet.</p>'}</div>`;
 }
 
 function postPage(post:Post):string {
   const index=posts.indexOf(post), newer=posts[index-1], older=posts[index+1];
-  const pager=newer || older ? `<nav class="pager rise" style="--i:2" aria-label="More writing">${older ? `<a href="/writing/${older.slug}" rel="prev"><span class="soft">Older</span>${escapeHtml(older.title)}</a>` : '<span></span>'}${newer ? `<a href="/writing/${newer.slug}" rel="next"><span class="soft">Newer</span>${escapeHtml(newer.title)}</a>` : ''}</nav>` : '';
+  const pager=newer || older ? `<nav class="pager rise" style="--i:2" aria-label="More writing">${older ? `<a href="${postPath(older)}" rel="prev"><span class="soft">Older</span>${escapeHtml(older.title)}</a>` : '<span></span>'}${newer ? `<a href="${postPath(newer)}" rel="next"><span class="soft">Newer</span>${escapeHtml(newer.title)}</a>` : ''}</nav>` : '';
   return `<article><header class="post-head rise" style="--i:0"><h1 tabindex="-1" class="title">${escapeHtml(post.title)}</h1><p class="meta"><time datetime="${post.date}">${longDate(post.date)}</time><span aria-hidden="true">·</span>${post.minutes} min read${post.draft ? '<span class="draft">draft</span>' : ''}</p></header><div class="prose rise" style="--i:1">${post.html}</div></article>${pager}`;
 }
 
@@ -137,22 +137,22 @@ function shell(path:string,title:string,description:string,body:string,script:st
   const canonical=siteUrl+path.slice(1);
   const nav=pages.map(([href,label])=>{
     const here=href==='/' ? path==='/' : path===href || path.startsWith(href+'/');
-    return `<a href="${href}"${here ? ` aria-current="${path===href ? 'page' : 'true'}"` : ''}>${here ? '<span class="dot" aria-hidden="true"></span>' : ''}${label}</a>`;
+    return `<a href="${href}"${here ? ` aria-current="${path===href ? 'page' : 'true'}"` : ''}>${here ? '<span class="nav-dot" aria-hidden="true"></span>' : ''}${label}</a>`;
   }).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><title>${title}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${canonical}">${path==='/' ? `<link rel="alternate" type="text/html" href="${siteUrl}profile" title="Text portfolio">${structuredData()}` : ''}${readerLinks()}<meta property="og:title" content="${title}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:type" content="${path.startsWith('/writing/') ? 'article' : 'website'}"><meta property="og:url" content="${canonical}"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fonts}"><link rel="stylesheet" href="${stylesheet}">${boot}<script type="module" src="${script}"></script></head><body><div class="shell"><nav class="nav" aria-label="Pages"><div class="links">${nav}</div><p class="clock" title="Local time in Hoboken"><time id="clock">&nbsp;</time></p></nav><main>${body}</main></div></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><title>${title}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${canonical}">${path==='/' ? `<link rel="alternate" type="text/html" href="${siteUrl}profile" title="Text portfolio">${structuredData()}` : ''}${readerLinks()}<meta property="og:title" content="${title}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:type" content="${path.startsWith('/writing/') ? 'article' : 'website'}"><meta property="og:url" content="${canonical}"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fonts}"><link rel="stylesheet" href="${stylesheet}">${boot}<script src="/shared/nav.js"></script><script type="module" src="${script}"></script></head><body><div class="shell"><nav class="nav" aria-label="Pages"><div class="links">${nav}</div><p class="clock" title="Local time in Hoboken"><time id="clock">&nbsp;</time></p></nav><main>${body}</main></div></body></html>`;
 }
 
 export function page(path:string,script:string,stylesheet:string):string | null {
   if (path==='/') return shell(path,'Zidan Kazi',blurb,home(),script,stylesheet);
   if (path==='/projects') return shell(path,'Projects · Zidan Kazi','Things Zidan Kazi has built.',projectsPage(),script,stylesheet);
   if (path==='/writing') return shell(path,'Writing · Zidan Kazi','Writing by Zidan Kazi.',writingPage(),script,stylesheet);
-  const post=posts.find(post=>'/writing/'+post.slug===path);
+  const post=posts.find(post=>!post.href && '/writing/'+post.slug===path);
   if (post) return shell(path,`${escapeHtml(post.title)} · Zidan Kazi`,post.description || post.title,postPage(post),script,stylesheet);
   return null;
 }
 
 export function feed():string {
-  const items=posts.filter(post=>!post.draft).map(post=>`<item><title>${escapeHtml(post.title)}</title><link>${siteUrl}writing/${post.slug}</link><guid>${siteUrl}writing/${post.slug}</guid><pubDate>${new Date(post.date+'T12:00:00Z').toUTCString()}</pubDate>${post.description ? `<description>${escapeHtml(post.description)}</description>` : ''}</item>`).join('');
+  const items=posts.filter(post=>!post.draft).map(post=>`<item><title>${escapeHtml(post.title)}</title><link>${absolute(postPath(post))}</link><guid>${absolute(postPath(post))}</guid><pubDate>${new Date(post.date+'T12:00:00Z').toUTCString()}</pubDate>${post.description ? `<description>${escapeHtml(post.description)}</description>` : ''}</item>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Zidan Kazi</title><link>${siteUrl}writing</link><description>Writing by Zidan Kazi.</description>${items}</channel></rss>\n`;
 }
 

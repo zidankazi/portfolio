@@ -48,7 +48,7 @@ export async function posts(drafts=false) {
     const {meta,body}=split(await readFile(`${dir}/${file}`,'utf8'));
     if (!meta.title || !/^\d{4}-\d{2}-\d{2}$/.test(meta.date ?? '')) throw new Error(`${file} needs a title and a yyyy-mm-dd date`);
     const words=body.split(/\s+/).filter(Boolean).length;
-    return {slug:file.replace(/\.md$/,''),title:curly(meta.title),date:meta.date,description:meta.description ? curly(meta.description) : '',draft:meta.draft==='true',minutes:Math.max(1,Math.round(words/230)),html:marked.parse(body)};
+    return {slug:file.replace(/\.md$/,''),title:curly(meta.title),date:meta.date,description:meta.description ? curly(meta.description) : '',draft:meta.draft==='true',minutes:Math.max(1,Math.round(words/230)),html:marked.parse(body),...(meta.href ? {href:meta.href} : {})};
   }));
   return list.filter(post=>drafts || !post.draft).sort((a,b)=>b.date.localeCompare(a.date));
 }

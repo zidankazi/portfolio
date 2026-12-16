@@ -51,25 +51,6 @@ export function mountUnderlines():void {
   }
 }
 
-// the nav dot leans toward the page you're hovering, then springs back when you don't pick it
-export function mountNavPull():void {
-  const nav=document.querySelector<HTMLElement>('.nav');
-  if (!nav) return;
-  const links=[...nav.querySelectorAll<HTMLAnchorElement>('.links a')];
-  links.forEach((link,index)=>{
-    link.addEventListener('pointerenter',()=>{
-      const here=links.findIndex(item=>item.hasAttribute('aria-current'));
-      if (here<0) return;
-      nav.style.setProperty('--pull',String(Math.sign(index-here)));
-      nav.style.setProperty('--stretch',index===here ? '0' : '1');
-    });
-  });
-  nav.querySelector('.links')!.addEventListener('pointerleave',()=>{
-    nav.style.setProperty('--pull','0');
-    nav.style.setProperty('--stretch','0');
-  });
-}
-
 // a pool of the album's color follows the pointer across the spotify card
 export function mountSpotlight():void {
   const slot=document.querySelector<HTMLElement>('#now-playing');

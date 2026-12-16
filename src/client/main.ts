@@ -1,30 +1,11 @@
 import type {Track} from '../shared/track.js';
 import {mountPreview} from './preview.js';
 import {mountPeek} from './peek.js';
-import {mountName,mountNavPull,mountSpotlight,mountUnderlines} from './motion.js';
+import {mountName,mountSpotlight,mountUnderlines} from './motion.js';
 import {mountRouter} from './router.js';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag); if (className) node.className=className; node.textContent=text; return node;
-}
-
-// hoboken time; the seconds are there all along and slide out when you hover the clock
-function mountClock() {
-  const clock=document.querySelector<HTMLTimeElement>('#clock');
-  if (!clock) return;
-  const format=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'America/New_York'});
-  const hm=element('span'), sec=element('span','sec'), ampm=element('span');
-  clock.replaceChildren(hm,sec,ampm);
-  function draw() {
-    const now=new Date();
-    const part=(type:string)=>format.formatToParts(now).find(item=>item.type===type)?.value ?? '';
-    hm.replaceChildren(part('hour'),element('span','colon',':'),part('minute'));
-    sec.textContent=':'+part('second');
-    ampm.textContent=' '+part('dayPeriod');
-    clock!.dateTime=now.toISOString();
-    setTimeout(draw,1000-now.getMilliseconds()+5);
-  }
-  draw();
 }
 
 function mountCopy() {
@@ -207,4 +188,4 @@ function mountPage() {
   mountCopy(); mountSpotify(signal); mountCalendar(signal); mountPreview(signal); mountPeek(signal);
   mountName(signal); mountUnderlines(); mountSpotlight();
 }
-mountClock(); mountNavPull(); mountPage(); mountRouter(mountPage);
+mountPage(); mountRouter(mountPage);

@@ -7,7 +7,12 @@ await rm('dist',{recursive:true,force:true});
 await mkdir('dist/assets',{recursive:true});
 const client=await build({entryPoints:['src/client/main.ts'],bundle:true,format:'esm',platform:'browser',target:['es2022'],outdir:'dist/assets',entryNames:'site-[hash]',chunkNames:'chunk-[hash]',splitting:true,minify:true,metafile:true});
 const script='/assets/'+Object.keys(client.metafile.outputs).find(path=>client.metafile.outputs[path].entryPoint).split('/').pop();
-const styles=await readFile('src/client/styles.css','utf8');
+// the sidebar is shared with /inkling, which loads it from /shared on its own
+await mkdir('dist/shared',{recursive:true});
+await build({entryPoints:['src/client/nav.ts'],bundle:true,format:'iife',platform:'browser',target:['es2022'],outfile:'dist/shared/nav.js',minify:true});
+const nav=await readFile('src/client/nav.css','utf8');
+await writeFile('dist/shared/nav.css',nav);
+const styles=nav+'\n'+await readFile('src/client/styles.css','utf8');
 await writeFile('dist/assets/site.css',styles);
 const cssName='site-'+createHash('sha256').update(await readFile('dist/assets/site.css')).digest('hex').slice(0,12)+'.css';
 await writeFile('dist/assets/'+cssName,await readFile('dist/assets/site.css'));
