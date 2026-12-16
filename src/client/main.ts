@@ -1,7 +1,7 @@
 import type {Track} from '../shared/track.js';
 import {mountPreview} from './preview.js';
 import {mountPeek} from './peek.js';
-import {mountName,mountSpotlight,mountUnderlines} from './motion.js';
+import {mountSpotlight,mountUnderlines} from './motion.js';
 import {mountRouter} from './router.js';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
@@ -186,6 +186,6 @@ function mountPage() {
   page.abort(); page=new AbortController();
   const signal=page.signal;
   mountCopy(); mountSpotify(signal); mountCalendar(signal); mountPreview(signal); mountPeek(signal);
-  mountName(signal); mountUnderlines(); mountSpotlight();
+  mountUnderlines(); mountSpotlight();
 }
 mountPage(); mountRouter(mountPage);

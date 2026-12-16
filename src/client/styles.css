@@ -327,10 +327,6 @@ a.end:hover {
 }
 
 /* the name: letters rise in once, then drift a little, out of step */
-.signature {
-  cursor: default;
-  user-select: none;
-}
 .word {
   white-space: nowrap;
 }
@@ -339,8 +335,6 @@ a.end:hover {
 }
 .ch > span {
   display: inline-block;
-  transform-origin: 50% 80%;
-  will-change: transform;
 }
 html.enter .ch > span {
   animation: letter 700ms var(--ease) backwards;
