@@ -435,12 +435,13 @@ a.peek {
   background: #2b2f36;
   isolation: isolate;
 }
-/* the map is cropped around downtown and settles in as the card opens */
+/* street level around uptown, the way find my opens: stevens in the corner, the river on
+   the right, no big city label. the source is 2x, so 500px wide keeps it sharp */
 .tiles {
   position: absolute;
-  left: -122px;
-  top: -58px;
-  width: 520px;
+  left: -180px;
+  top: -10px;
+  width: 500px;
   height: auto;
   max-width: none;
   transform: translate(calc(var(--mx, 0) * -6px), calc(var(--my, 0) * -4px));
@@ -451,72 +452,38 @@ a.peek {
 }
 @keyframes settle {
   from {
-    scale: 1.1;
+    scale: 1.08;
   }
 }
-/* a find my style pin: avatar in a white bubble with a tail pointing at the spot */
+/* a find my person: the photo in a thin frosted ring, floating a little off the map */
 .pin {
   position: absolute;
   left: 50%;
   top: 50%;
   z-index: 1;
-}
-.bubble {
-  position: absolute;
-  left: -24px;
-  bottom: 9px;
-  width: 48px;
-  height: 48px;
-  padding: 3px;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 2.5px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.35);
-  transform-origin: 50% calc(100% + 9px);
-}
-.bubble::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  background: #fff;
-  border-radius: 0 0 3px 0;
-  transform: rotate(45deg);
-  z-index: -1;
+  background: rgb(222 222 232 / 0.92);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.35),
+    0 2px 4px rgb(0 0 0 / 0.3),
+    0 6px 14px rgb(0 0 0 / 0.25);
 }
 .me {
   display: block;
-  width: 42px;
-  height: 42px;
+  width: 39px;
+  height: 39px;
   border-radius: 50%;
 }
-.shadow {
-  position: absolute;
-  left: -7px;
-  top: -3px;
-  width: 14px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 0.45);
-  filter: blur(2px);
-}
-.peek-card.on .bubble {
+.peek-card.on .pin {
   animation: drop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
-}
-.peek-card.on .shadow {
-  animation: land 560ms var(--ease) 120ms both;
 }
 @keyframes drop {
   from {
-    transform: translateY(-16px) scale(0.6);
-    opacity: 0;
-  }
-}
-@keyframes land {
-  from {
-    transform: scale(0.3);
+    transform: translateY(-10px) scale(0.6);
     opacity: 0;
   }
 }
