@@ -108,7 +108,7 @@ function latest():string {
 }
 
 function home():string {
-  const roles=work.map(role=>`<li class="item"><span class="name"><img class="work-logo" src="${role.logo.src}" alt="" width="${role.logo.width}" height="${role.logo.height}">${text(role.name)}<span class="note">, ${text(role.note)}</span></span></li>`).join('');
+  const roles=work.map(role=>`<li class="item"><span class="name"><img class="work-logo" src="${role.logo.src}" alt="" width="${role.logo.width}" height="${role.logo.height}" style="height:${role.logo.shown}px">${text(role.name)}<span class="note">, ${text(role.note)}</span></span></li>`).join('');
   return `<h1 tabindex="-1" class="title signature" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
 <div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m currently in ${peek('map','Hoboken,&nbsp;NJ','https://maps.apple.com/?q=Hoboken,%20NJ')}.</p></div>
 ${section(2,'Work',`<ul class="list roles">${roles}</ul>`)}
