@@ -138,23 +138,6 @@ a.end:hover {
   color: var(--fg);
   text-decoration-color: transparent;
 }
-.detail {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  padding-left: 16px;
-  position: relative;
-}
-.detail::before {
-  content: '';
-  position: absolute;
-  left: 3px;
-  top: 4px;
-  width: 7px;
-  height: 9px;
-  border-left: 1px solid var(--faint);
-  border-bottom: 1px solid var(--faint);
-}
-
 /* hovering one row quiets the rest */
 @media (hover: hover) and (pointer: fine) {
   .list:has(.item:hover) .item:not(:hover) {

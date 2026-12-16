@@ -1,9 +1,9 @@
 export const about="I'm a junior at Stevens Institute of Technology studying Computer Science and Math. I'm currently in Hoboken, NJ.";
 
-export type Role={name:string;href?:string;note:string;role:string;detail?:string};
+export type Role={name:string;href?:string;note:string};
 export const work:Role[]=[
-  {name:'Mavri',note:'creative infrastructure for creative agencies and fine‑tuning image models',role:'Now'},
-  {name:'Trenchant Analytics',note:'real‑time computer vision and augmented reality for military drones',role:'Intern'},
+  {name:'Mavri',note:'creative infrastructure for creative agencies and fine‑tuning image models'},
+  {name:'Trenchant Analytics',note:'real‑time computer vision and augmented reality for military drones'},
 ];
 
 // the long version, for llms.txt and the text page

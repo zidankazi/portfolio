@@ -98,7 +98,7 @@ const templates=`<template id="peek-map"><div class="map"><img class="tiles" src
 const logo=(src:string,label:string,shape:string,kind:string)=>`<span class="logo-word ${kind}"><img class="logo ${shape}" src="${src}" alt="" width="16" height="16">${label}</span>`;
 
 function home():string {
-  const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span><span class="end">${role.role}</span>${role.detail ? `<span class="detail" aria-label="Clients">${text(role.detail)}</span>` : ''}</li>`).join('');
+  const roles=work.map(role=>`<li class="item"><span class="name">${role.href ? link(role.href,text(role.name)) : text(role.name)}<span class="note">, ${text(role.note)}</span></span></li>`).join('');
   return `<h1 tabindex="-1" class="title signature" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
 <div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m currently in ${peek('map','Hoboken,&nbsp;NJ','https://maps.apple.com/?q=Hoboken,%20NJ')}.</p></div>
 ${section(2,'Work',`<ul class="list roles">${roles}</ul>`)}
