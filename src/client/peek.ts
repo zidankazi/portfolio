@@ -32,11 +32,11 @@ export function mountPeek(signal:AbortSignal):void {
   }
   // food: show the photo for wherever the pointer is along the word
   function show(n:number) {
-    const photos=card.querySelectorAll('.plates img'), bars=card.querySelectorAll('.bars i');
+    const photos=card.querySelectorAll('.plates img'), steps=card.querySelectorAll('.steps i');
     if (!photos.length) return;
     at=(n+photos.length)%photos.length;
     photos.forEach((photo,i)=>photo.classList.toggle('up',i===at));
-    bars.forEach((bar,i)=>bar.classList.toggle('up',i===at));
+    steps.forEach((step,i)=>step.classList.toggle('up',i===at));
   }
   function scrub(x:number) {
     const count=card.querySelectorAll('.plates img').length;

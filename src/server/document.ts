@@ -93,7 +93,7 @@ const peek=(kind:string,label:string,href?:string)=>href
   : `<span class="peek" data-peek="${kind}" tabindex="0">${label}</span>`;
 
 const templates=`<template id="peek-map"><div class="map"><img class="tiles" src="/peek/hoboken-map.webp" alt="" width="1000" height="500"><span class="pin"><img class="me" src="/peek/me.webp" alt="" width="44" height="44"></span></div></template>`
-  +`<template id="peek-food"><div class="plates"><span class="bars">${'<i></i>'.repeat(4)}</span>${[1,2,3,4].map(n=>`<img src="/peek/food-${n}.webp" alt="" width="240" height="300">`).join('')}</div></template>`;
+  +`<template id="peek-food"><div class="plates"><span class="steps">${'<i></i>'.repeat(4)}</span>${[1,2,3,4].map(n=>`<img src="/peek/food-${n}.webp" alt="" width="240" height="300">`).join('')}</div></template>`;
 
 // the game logos sit right in the sentence, next to their names
 const logo=(src:string,label:string,kind:string,tile=false)=>`<span class="logo-word ${kind}"><img class="logo${tile ? ' tile' : ''}" src="${src}" alt="" width="16" height="16">${label}</span>`;

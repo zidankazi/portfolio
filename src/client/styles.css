@@ -496,21 +496,21 @@ a.peek {
   height: 40px;
   background: linear-gradient(rgb(0 0 0 / 0.28), transparent);
 }
-.bars {
+.steps {
   position: absolute;
   inset: 8px 10px auto;
   z-index: 1;
   display: flex;
   gap: 4px;
 }
-.bars i {
+.steps i {
   flex: 1;
   height: 2px;
   border-radius: 1px;
   background: rgb(255 255 255 / 0.4);
   transition: background-color 220ms ease;
 }
-.bars i.up {
+.steps i.up {
   background: #fff;
 }
 /* logos ride along with their words; on hover the words take the game's color */
