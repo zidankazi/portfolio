@@ -80,6 +80,7 @@ html {
 
 .clock {
   margin: 20px 0 0;
+  user-select: none;
   font-family: 'Fragment Mono', ui-monospace, monospace;
   font-size: 11px;
   line-height: 16px;
