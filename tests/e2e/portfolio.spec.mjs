@@ -27,18 +27,19 @@ test('the home page lists work and links, and external links open in a new tab',
   expect(errors).toEqual([]);
 });
 
-test('thorns are printed in the margins on a wide screen and never under the words',async({page},info)=>{
+test('thorns cover a wide screen and go faint under the words',async({page},info)=>{
   await page.goto('/');
   const ink=()=>page.evaluate(()=>{
     const canvas=document.querySelector('canvas.thorns');
     if(!canvas.width) return null;
     const scale=canvas.width/canvas.clientWidth,column=document.querySelector('main').getBoundingClientRect();
-    const count=(x,width)=>canvas.getContext('2d').getImageData(Math.round(x*scale),0,Math.round(width*scale),canvas.height).data.filter((value,index)=>index%4===3 && value).length;
-    return {margins:count(0,column.left)+count(column.right,innerWidth-column.right),column:count(column.left,column.width)};
+    const count=(x,width,from)=>canvas.getContext('2d').getImageData(Math.round(x*scale),0,Math.round(width*scale),canvas.height).data.filter((value,index)=>index%4===3 && value>from).length;
+    return {margins:count(0,column.left,200)+count(column.right,innerWidth-column.right,200),column:count(column.left,column.width,0),dark:count(column.left,column.width,140)};
   });
   if(info.project.name!=='desktop') {expect(await ink()).toBeNull();return;}
   await expect.poll(async()=>(await ink()).margins,{timeout:5000}).toBeGreaterThan(2000);
-  expect((await ink()).column).toBe(0);
+  await expect.poll(async()=>(await ink()).column,{timeout:5000}).toBeGreaterThan(500);
+  expect((await ink()).dark).toBe(0);
   await page.locator('.nav').getByRole('link',{name:'Writing'}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText('Writing');
   expect((await ink()).margins).toBeGreaterThan(2000);
