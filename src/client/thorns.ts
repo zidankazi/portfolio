@@ -1,10 +1,14 @@
 // thorns grow in from the edges behind the page, over the contour lines of a map. the shapes are
-// filled off screen and only their edges are kept, printed as dots on a 2px grid, like a tracing
+// filled off screen and only their edges are kept, printed as dots on a 2px grid, like a tracing.
+// every page on the domain shows it, /inkling included, so it is served on its own at
+// /shared/thorns.js and loaded as a deferred script
 type Spot=[x:number,y:number,turn:number,along:number];
 type Print={cells:Int16Array;tone:Uint8Array;when:Float32Array};
 
-// levels is how many contour lines the map is cut into; under is how much ink survives beneath the words
-const pitch=2, pad=30, deg=Math.PI/180, levels=24, under=0.3;
+// levels is how many contour lines the map is cut into; under is how much ink survives beneath
+// the words, which a page can set on the script tag: data-under="0" keeps it to the margins
+const pitch=2, pad=30, deg=Math.PI/180, levels=24, key='thorns';
+const under=Number((document.currentScript as HTMLScriptElement | null)?.dataset.under ?? 0.3);
 
 // the same drawing every visit: all the chance comes from one seed
 let seed=1;
@@ -165,8 +169,8 @@ function terrain(cols:number,rows:number,width:number,height:number,gutter:numbe
 }
 
 // tone is printed as a halftone: dots on every other cell, filled in by an ordered screen
-const screen=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-const toned=(col:number,row:number,tone:number)=>!(col&1) && !(row&1) && screen[(row>>1&3)*4+(col>>1&3)]<tone*16;
+const mesh=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const toned=(col:number,row:number,tone:number)=>!(col&1) && !(row&1) && mesh[(row>>1&3)*4+(col>>1&3)]<tone*16;
 // the high ground of the map is tinted, a step heavier with each rise
 const tint=(rise:number)=>rise<0.56 ? 0 : rise<0.61 ? 0.07 : rise<0.66 ? 0.13 : rise<0.71 ? 0.26 : 0.5;
 // numerals for the heights marked on the summits, three cells wide and five tall
@@ -196,7 +200,8 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
       const here=band(i);
       if (here>band(i-1) || here>band(i+1) || here>band(i-cols) || here>band(i+cols)) ink=here%4 ? ((col+row)&1 || near[i]<0.35 ? 0 : 0.6) : 0.8;
     }
-    if (ink) {kept[i]=1; shade[i]=255*ink*(under+(1-under)*near[i]);}
+    const weight=255*ink*(under+(1-under)*near[i]);
+    if (weight>=12) {kept[i]=1; shade[i]=weight;}
   }
   const cells:number[]=[], tone:number[]=[], when:number[]=[], far=Math.hypot(width,height)*0.62;
   const print=(i:number,weight?:number)=>{
@@ -245,7 +250,7 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
   return {cells:Int16Array.from(cells),tone:Uint8Array.from(tone),when:Float32Array.from(when)};
 }
 
-export function mountThorns():void {
+function mount():void {
   const canvas=document.createElement('canvas');
   canvas.className='thorns'; canvas.setAttribute('aria-hidden','true');
   // a second sheet on top holds the dots the pointer has woken
@@ -254,12 +259,16 @@ export function mountThorns():void {
   const context=canvas.getContext('2d'), light=glow.getContext('2d');
   const main=document.querySelector('main');
   if (!context || !light || !main) return;
-  const root=document.documentElement;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wide=matchMedia('(min-width: 901px)'), mouse=matchMedia('(hover: hover) and (pointer: fine)');
   const block=24, reach=110;
   const blocks=new Map<number,number[]>(), lit=new Map<number,number>();
   let cells:Int16Array=new Int16Array(0), tone:Uint8Array=new Uint8Array(0), size='', timer=0, scale=1, dot=1, frame=0, last=0, printing=0;
-  let first=root.classList.contains('enter');
+  // a first visit spreads the ink in. coming from another page on the domain a moment ago it is
+  // simply there, as if it never left, and the old page writes down when it went for that
+  let seen=0;
+  try {seen=Number(sessionStorage.getItem(key)); sessionStorage.setItem(key,'1');} catch {}
+  let first=!seen && !still;
 
   const stamp=(sheet:CanvasRenderingContext2D,i:number,level=1)=>{sheet.globalAlpha=level*tone[i/2]/255; sheet.fillRect(cells[i]*pitch*scale,cells[i+1]*pitch*scale,dot,dot);};
 
@@ -269,12 +278,13 @@ export function mountThorns():void {
     const fit=[width,height,devicePixelRatio].join();
     if (size===fit) return;
     size=fit;
-    const column=main!.getBoundingClientRect(), nav=document.querySelector('.nav')?.getBoundingClientRect();
+    const column=main!.getBoundingClientRect(), navs=[...document.querySelectorAll('nav')].map(nav=>nav.getBoundingClientRect()).filter(nav=>nav.width);
     const calm=(x:number,y:number)=>{
-      // the ink thins out toward the column of words, along a ragged edge instead of a wall
+      // the ink thins out toward the column of words, along a ragged edge instead of a wall,
+      // and around anything in the margins that is there to be read
       const out=Math.max(column.left-x,x-column.right)+(cloud(x*0.006,y*0.006)-0.5)*70;
       let keep=ramp(6,90,out);
-      if (nav && keep) keep*=ramp(16,64,Math.hypot(Math.max(nav.left-x,0,x-nav.right),Math.max(nav.top-y,0,y-nav.bottom)));
+      for (const nav of navs) if (keep) keep*=ramp(16,64,Math.hypot(Math.max(nav.left-x,0,x-nav.right),Math.max(nav.top-y,0,y-nav.bottom)));
       return keep;
     };
     const traced=trace(width,height,column.left,calm);
@@ -317,7 +327,7 @@ export function mountThorns():void {
     frame=lit.size ? requestAnimationFrame(settle) : 0;
   }
   function wake(event:PointerEvent) {
-    if (event.pointerType!=='mouse' || !mouse.matches || !root.classList.contains('motion') || !blocks.size) return;
+    if (event.pointerType!=='mouse' || !mouse.matches || still || !blocks.size) return;
     const {clientX:x,clientY:y}=event;
     for (let row=Math.floor((y-reach)/block); row<=Math.floor((y+reach)/block); row++) {
       for (let col=Math.floor((x-reach)/block); col<=Math.floor((x+reach)/block); col++) {
@@ -331,7 +341,16 @@ export function mountThorns():void {
   }
 
   print();
-  if (root.classList.contains('motion') && !root.classList.contains('enter')) canvas.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease'});
+  if (seen && !still && Date.now()-seen>4000) canvas.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease'});
   addEventListener('resize',()=>{clearTimeout(timer); timer=window.setTimeout(print,160);});
   addEventListener('pointermove',wake,{passive:true});
+  addEventListener('pagehide',()=>{try {sessionStorage.setItem(key,String(Date.now()));} catch {}});
 }
+
+// wait for the page's own scripts, which may still be adding things to the margins
+let mounted=false;
+const start=()=>{if (!mounted) {mounted=true; mount();}};
+if (document.readyState==='complete') start();
+else {document.addEventListener('DOMContentLoaded',start,{once:true}); addEventListener('load',start,{once:true});}
+
+export {};
