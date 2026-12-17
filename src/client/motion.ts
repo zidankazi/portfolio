@@ -4,7 +4,7 @@ export function mountUnderlines():void {
     const box=link.getBoundingClientRect();
     return x<box.left+box.width/2 ? 'left' : 'right';
   };
-  for (const link of document.querySelectorAll<HTMLElement>('.intro a, .prose a, .name > a, a.handle, .posts a, .pager a')) {
+  for (const link of document.querySelectorAll<HTMLElement>('.say a, .prose a, .name > a, a.handle, .posts a, .pager a')) {
     link.addEventListener('pointerenter',event=>link.style.setProperty('--from',side(link,event.clientX)));
     link.addEventListener('pointerleave',event=>link.style.setProperty('--from',side(link,event.clientX)));
   }

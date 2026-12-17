@@ -56,7 +56,7 @@ a {
   text-decoration: none;
 }
 /* underlines grow from the side the pointer came in on and leave through the side it left by */
-.intro a,
+.say a,
 .prose a,
 .name > a,
 a.handle,
@@ -70,7 +70,7 @@ a.handle,
     background-size 420ms var(--ease),
     color 240ms ease;
 }
-.intro a:hover,
+.say a:hover,
 .prose a:hover,
 .name > a:hover,
 a.handle:hover,
@@ -78,12 +78,11 @@ a.handle:hover,
 .pager a:hover {
   background-size: 100% 1px, 100% 1px;
 }
-.intro a,
 .prose a {
   --rest: #dcdcdc;
 }
 /* stevens gets its own red */
-.intro a[href*='stevens.edu'] {
+.say a[href*='stevens.edu'] {
   --accent: #a32638;
 }
 
@@ -119,9 +118,6 @@ h2 {
 }
 .note {
   color: var(--muted);
-}
-.roles .item + .item {
-  margin-top: 8px;
 }
 .end {
   color: var(--muted);
@@ -326,6 +322,76 @@ a.end:hover {
   margin-bottom: 28px;
 }
 
+/* about opens with one long sentence: grey, with the names set in the serif */
+.say {
+  margin: -5px 0 60px;
+  font-size: 23px;
+  line-height: 37px;
+  letter-spacing: -0.014em;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.say h1,
+.say .nm,
+.say a {
+  font-family: 'Newsreader', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.14em;
+  line-height: 0;
+  letter-spacing: -0.012em;
+  color: var(--fg);
+}
+.say h1 {
+  display: inline;
+}
+.nb {
+  white-space: nowrap;
+}
+/* company marks sit on the line like a capital letter, in grey until you point at the name */
+.mark {
+  display: inline-block;
+  width: auto;
+  margin-right: 0.26em;
+  vertical-align: -0.06em;
+  filter: grayscale(1);
+  transition: filter 260ms ease;
+}
+.nm:hover .mark {
+  filter: none;
+}
+.mark[src*='tac'] {
+  vertical-align: 0.1em;
+}
+
+/* the rest is small print, four blocks under hairlines */
+.fine {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 56px;
+  font-size: 14px;
+  line-height: 23px;
+}
+.fine .row {
+  display: block;
+  margin: 0;
+  padding: 13px 0 36px;
+  border-top: 1px solid var(--line);
+}
+.fine .row:nth-last-child(-n + 2) {
+  padding-bottom: 0;
+}
+.fine h2 {
+  margin-bottom: 7px;
+  font-family: 'Newsreader', serif;
+  font-style: italic;
+  font-size: 16px;
+}
+.fine .list .item {
+  column-gap: 16px;
+  align-items: baseline;
+}
+
 /* the name: letters rise in once, then drift a little, out of step */
 .word {
   white-space: nowrap;
@@ -357,23 +423,7 @@ html.motion .ch {
   }
 }
 
-.intro {
-  margin-bottom: 40px;
-}
-.intro p {
-  font-size: 16px;
-  line-height: 28px;
-}
-
 /* logos ride along with their words; on hover the words take the game's color */
-/* company marks at the start of each work row, sized to the text */
-.work-logo {
-  display: inline-block;
-  width: auto;
-  margin-right: 7px;
-  vertical-align: middle;
-  translate: 0 -1px;
-}
 .logo-word {
   white-space: nowrap;
   transition: color 260ms ease;
@@ -553,6 +603,7 @@ html.motion .bars i:nth-child(4) { animation: eq-b 1.1s ease-in-out -0.6s infini
 }
 
 /* writing */
+.roles .end,
 .posts .end {
   font-family: var(--mono);
   font-size: 12px;
@@ -720,9 +771,6 @@ html.enter :is(.title, .row, .rise, .post-head) {
   animation: rise 800ms var(--ease) both;
   animation-delay: calc(var(--i, 0) * 70ms + 60ms);
 }
-html.enter .signature {
-  animation: none;
-}
 @keyframes rise {
   from {
     opacity: 0;
@@ -744,6 +792,17 @@ html.enter .signature {
   }
   .title {
     font-size: 28px;
+  }
+  .say {
+    margin-bottom: 44px;
+    font-size: 20px;
+    line-height: 32px;
+  }
+  .fine {
+    grid-template-columns: 1fr;
+  }
+  .fine .row:nth-last-child(2) {
+    padding-bottom: 36px;
   }
 }
 

@@ -1,5 +1,5 @@
 import {projects} from '../shared/projects.js';
-import {about,outside,story,work} from '../shared/bio.js';
+import {about,outside,story,work,type Role} from '../shared/bio.js';
 import {longDate,postPath,type Post} from '../shared/writing.js';
 import writing from '../../dist/writing.json' with {type:'json'};
 
@@ -90,14 +90,23 @@ function wave(name:string):string {
 // the game logos sit right in the sentence, next to their names
 const logo=(src:string,label:string,kind:string,tile=false)=>`<span class="logo-word ${kind}"><img class="logo${tile ? ' tile' : ''}" src="${src}" alt="" width="16" height="16">${label}</span>`;
 
+// a company's mark rides in front of its name; the mark and the first word never split across lines
+function named(role:Role):string {
+  const [first,...rest]=role.name.split(' ');
+  const mark=`<img class="mark" src="${role.logo.src}" alt="" width="${role.logo.width}" height="${role.logo.height}" style="height:${(role.logo.shown*0.052).toFixed(3)}em">`;
+  return `<span class="nm"><span class="nb">${mark}${text(first)}</span>${rest.length ? ' '+text(rest.join(' ')) : ''}</span>`;
+}
+
 function home():string {
-  const roles=work.map(role=>`<li class="item"><span class="name"><img class="work-logo" src="${role.logo.src}" alt="" width="${role.logo.width}" height="${role.logo.height}" style="height:${role.logo.shown}px">${text(role.name)}<span class="note">, ${text(role.note)}</span></span></li>`).join('');
-  return `<h1 tabindex="-1" class="title signature" style="--i:0" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>
-<div class="intro rise" style="--i:1"><p>I’m a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math.</p></div>
-${section(2,'Work',`<ul class="list roles">${roles}</ul>`)}
+  const [now,before]=work;
+  const roles=work.map(role=>`<li class="item"><span class="name">${text(role.name)}<span class="note">, ${text(role.title)}</span></span><span class="end">${text(role.when)}</span></li>`).join('');
+  return `<div class="say rise" style="--i:0">I’m <h1 tabindex="-1" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>, a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m building ${named(now)}, ${text(now.note)}. Before that I interned at ${named(before)}, working on ${text(before.note)}.</div>
+<div class="fine">
+${section(1,'Work',`<ul class="list roles">${roles}</ul>`)}
+${section(2,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, ${link('https://github.com/zidankazi','@zidankazi','handle')}</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, ${link('https://monkeytype.com/profile/zidankazi','zidankazi','handle')}</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Copied</span></button></span></span></li></ul>`)}
 ${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${logo('/logos/league.png','League of Legends','league')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${logo('/logos/cs2.jpg','CS2 skins','cs',true)}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
 ${section(4,'Listening',`<div id="now-playing" class="listening" aria-live="polite"><p class="soft">I listen to a lot of music.</p></div>`)}
-${section(5,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, ${link('https://github.com/zidankazi','@zidankazi','handle')}</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, ${link('https://monkeytype.com/profile/zidankazi','zidankazi','handle')}</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Copied</span></button></span></span></li></ul>`)}`;
+</div>`;
 }
 
 function projectsPage():string {

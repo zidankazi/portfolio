@@ -1,10 +1,10 @@
 export const about="I'm a junior at Stevens Institute of Technology studying Computer Science and Math.";
 
 // logos are drawn at the given height; a thin mark needs more of it than a dense one to look the same size
-export type Role={name:string;note:string;logo:{src:string;width:number;height:number;shown:number}};
+export type Role={name:string;title:string;when:string;note:string;logo:{src:string;width:number;height:number;shown:number}};
 export const work:Role[]=[
-  {name:'Mavri',note:'creative infrastructure for creative agencies and fine‑tuning image models',logo:{src:'/logos/mavri.svg',width:56,height:44,shown:17}},
-  {name:'Trenchant Analytics',note:'real‑time computer vision and augmented reality for military drones',logo:{src:'/logos/tac.svg',width:247,height:55,shown:9}},
+  {name:'Mavri',title:'founding engineer',when:'2026 – now',note:'creative infrastructure for creative agencies and fine‑tuning image models',logo:{src:'/logos/mavri.svg',width:56,height:44,shown:17}},
+  {name:'Trenchant Analytics',title:'intern',when:'2025',note:'real‑time computer vision and augmented reality for military drones',logo:{src:'/logos/tac.svg',width:247,height:55,shown:9}},
 ];
 
 // the long version, for llms.txt and the text page
