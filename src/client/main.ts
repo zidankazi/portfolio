@@ -1,6 +1,5 @@
 import type {Track} from '../shared/track.js';
 import {mountPreview} from './preview.js';
-import {mountPeek} from './peek.js';
 import {mountUnderlines} from './motion.js';
 import {mountRouter} from './router.js';
 
@@ -167,7 +166,7 @@ let page=new AbortController();
 function mountPage() {
   page.abort(); page=new AbortController();
   const signal=page.signal;
-  mountCopy(); mountSpotify(signal); mountCalendar(signal); mountPreview(signal); mountPeek(signal);
+  mountCopy(); mountSpotify(signal); mountCalendar(signal); mountPreview(signal);
   mountUnderlines();
 }
 mountPage(); mountRouter(mountPage);

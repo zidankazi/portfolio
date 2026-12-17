@@ -56,7 +56,7 @@ a {
   text-decoration: none;
 }
 /* underlines grow from the side the pointer came in on and leave through the side it left by */
-.intro a:not(.peek),
+.intro a,
 .prose a,
 .name > a,
 a.handle,
@@ -70,7 +70,7 @@ a.handle,
     background-size 420ms var(--ease),
     color 240ms ease;
 }
-.intro a:not(.peek):hover,
+.intro a:hover,
 .prose a:hover,
 .name > a:hover,
 a.handle:hover,
@@ -365,103 +365,6 @@ html.motion .ch {
   line-height: 28px;
 }
 
-/* words with a card behind them: a dotted line that darkens with the word */
-.peek {
-  cursor: default;
-  padding-bottom: 3px;
-  background: radial-gradient(circle, var(--peek-ink) 0.9px, transparent 1.1px) left bottom / 4px 3px repeat-x;
-  transition:
-    color 240ms ease,
-    --peek-ink 240ms ease;
-  border-radius: 2px;
-}
-@property --peek-ink {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #b5b5b5;
-}
-a.peek {
-  cursor: pointer;
-}
-/* the word takes a color from its card: the river at night */
-.peek.peeking {
-  --peek-ink: var(--hue);
-  color: var(--hue);
-}
-[data-peek='map'] {
-  --hue: #3e5585;
-}
-.peek-card {
-  position: fixed;
-  z-index: 20;
-  pointer-events: none;
-  border-radius: 18px;
-  overflow: hidden;
-  background: #fff;
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.14),
-    0 2px 6px rgb(0 0 0 / 0.06),
-    0 18px 40px -12px rgb(0 0 0 / 0.3);
-  opacity: 0;
-  scale: 0.94;
-  translate: 0 4px;
-  filter: blur(2px);
-  transition:
-    opacity 160ms ease,
-    scale 320ms cubic-bezier(0.32, 0.72, 0, 1),
-    translate 320ms cubic-bezier(0.32, 0.72, 0, 1),
-    filter 200ms ease;
-}
-.peek-card[data-side='below'] {
-  translate: 0 -4px;
-}
-.peek-card.on {
-  opacity: 1;
-  scale: 1;
-  translate: 0 0;
-  filter: none;
-}
-.map {
-  position: relative;
-  width: 300px;
-  height: 168px;
-  overflow: hidden;
-  background: #2b2f36;
-  isolation: isolate;
-}
-/* street level around uptown, the way find my opens: stevens in the corner, the river on
-   the right, no big city label. the source is 2x, so 500px wide keeps it sharp */
-.tiles {
-  position: absolute;
-  left: -140px;
-  top: -10px;
-  width: 500px;
-  height: auto;
-  max-width: none;
-}
-/* a find my person: the photo in a thin frosted ring, already there when the card opens */
-.pin {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 1;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
-  padding: 2.5px;
-  border-radius: 50%;
-  background: rgb(222 222 232 / 0.92);
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.35),
-    0 2px 4px rgb(0 0 0 / 0.3),
-    0 6px 14px rgb(0 0 0 / 0.25);
-}
-.me {
-  display: block;
-  width: 39px;
-  height: 39px;
-  border-radius: 50%;
-}
 /* logos ride along with their words; on hover the words take the game's color */
 /* company marks at the start of each work row, sized to the text */
 .work-logo {

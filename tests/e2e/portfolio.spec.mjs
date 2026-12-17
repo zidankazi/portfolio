@@ -54,7 +54,6 @@ test('the nav moves between about, writing and projects without reloading, and t
   await page.goBack();
   await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
   await expect(page.locator('.nav [aria-current="page"]')).toHaveText('About');
-  await expect(page.locator('.peek-card')).toHaveCount(1);
   expect(await page.evaluate(()=>window.stayed)).toBe(true);
   expect(errors).toEqual([]);
   await page.locator('.nav').getByRole('link',{name:'Projects'}).click();
@@ -67,23 +66,6 @@ test('the nav moves between about, writing and projects without reloading, and t
   await page.locator('.nav').getByRole('link',{name:'Writing'}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText('Writing');
   await expect(page.locator('.nav [aria-current="page"]')).toHaveText('Writing');
-});
-
-test('words with cards open them on hover and focus',async({page},info)=>{
-  await page.goto('/');
-  const card=page.locator('.peek-card');
-  if(info.project.name==='desktop') {
-    await page.hover('[data-peek="map"]');
-    await expect(card).toHaveClass(/on/);
-    await expect(card.locator('.map')).toBeVisible();
-    await page.mouse.move(5,5);
-    await expect(card).not.toHaveClass(/on/);
-  }
-  await page.locator('[data-peek="map"]').focus();
-  await expect(card.locator('.map')).toBeVisible();
-  await expect(page.locator('.logo-word')).toHaveCount(2);
-  await page.keyboard.press('Escape');
-  await expect(card).not.toHaveClass(/on/);
 });
 
 test('Spotify shows the song with playback bars, then the last played state',async({page})=>{

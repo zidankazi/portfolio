@@ -1,4 +1,4 @@
-export const about="I'm a junior at Stevens Institute of Technology studying Computer Science and Math. I'm currently in Hoboken, NJ.";
+export const about="I'm a junior at Stevens Institute of Technology studying Computer Science and Math.";
 
 // logos are drawn at the given height; a thin mark needs more of it than a dense one to look the same size
 export type Role={name:string;note:string;logo:{src:string;width:number;height:number;shown:number}};
