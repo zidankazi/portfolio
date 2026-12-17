@@ -35,7 +35,7 @@ body {
   background: #e8ebfa;
 }
 
-/* thorns behind the page, drawn in thorns.ts */
+/* thorns and a contour map behind the whole page, drawn in thorns.ts */
 .thorns {
   position: fixed;
   inset: 0;

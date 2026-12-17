@@ -1,9 +1,10 @@
-// thorns grow in from two corners behind the page. the shapes are filled off screen and only
-// their edges are kept, printed as dots on a 2px grid, so it reads like a tracing of something
+// thorns grow in from the edges behind the page, over the contour lines of a map. the shapes are
+// filled off screen and only their edges are kept, printed as dots on a 2px grid, like a tracing
 type Spot=[x:number,y:number,turn:number,along:number];
-type Print={cells:Int16Array;when:Float32Array};
+type Print={cells:Int16Array;tone:Uint8Array;when:Float32Array};
 
-const pitch=2, pad=30, deg=Math.PI/180;
+// levels is how many contour lines the map is cut into; under is how much ink survives beneath the words
+const pitch=2, pad=30, deg=Math.PI/180, levels=9, under=0.3;
 
 // the same drawing every visit: all the chance comes from one seed
 let seed=1;
@@ -89,7 +90,17 @@ function burst(x:number,y:number,count:number,short:number,long:number):void {
     strip(walk(x+Math.cos(angle)*off,y+Math.sin(angle)*off,angle+pick(-0.3,0.3),pick(short,long),bend,bend*3,0.014),pick(3.5,7),taper(pick(1,1.5)));
   }
 }
-// the big growth climbs out of the bottom right; a smaller one answers from the top left
+// a stem that winds itself up at the end, thorns on the outside
+function coil(x:number,y:number,turn:number,length:number,size:number,bend:number,curl:number):void {
+  const stem=walk(x,y,turn,length,bend,curl,0.01), side=curl<0 ? 1 : -1;
+  strip(stem,size,taper(0.8),0.2);
+  for (let along=pick(0.04,0.1); along<0.8; along+=pick(30,60)/length) {
+    const [px,py,heading]=at(stem,along);
+    thorn(px,py,heading+side*pick(44,72)*deg,pick(26,64)*(1-along*0.6),Math.max(6,size*0.7*(1-along*0.5)),side);
+  }
+}
+// the big growth climbs out of the bottom right and a smaller one answers from the top left;
+// the other two corners and a few long stems across the middle are quieter
 function grow(width:number,height:number,gutter:number):void {
   const unit=Math.max(0.55,Math.min(1.3,gutter/420));
   needles(width+30,height+40,228*deg,6,1.1,260*unit,560*unit,18);
@@ -102,6 +113,16 @@ function grow(width:number,height:number,gutter:number):void {
   needles(-30,-40,48*deg,4,0.9,200*unit,430*unit,15);
   vine(-24,height*0.36,-52*deg,540*unit,17,0.0019,0.16,1.25);
   ribbon(-30,height*0.66,-80*deg,430*unit,12,0.004,4);
+
+  vine(width-gutter*0.42,-24,104*deg,height*0.5,15,0.0012,0.14,1.1);
+  coil(width+20,height*0.08,164*deg,520*unit,13,-0.0012,-0.05);
+  vine(gutter*0.3,height+24,-76*deg,height*0.56,16,0.0011,0.16,1.2);
+  coil(-20,height*0.9,-14*deg,470*unit,12,-0.0016,-0.06);
+  coil(gutter*0.5,-20,82*deg,380*unit,11,0.0014,0.07);
+  needles(width+30,height*0.3,152*deg,2,0.2,width*0.42,width*0.6,8);
+  needles(-30,height*0.78,-34*deg,2,0.24,width*0.3,width*0.48,7);
+  needles(width*0.56,height+30,-118*deg,2,0.3,height*0.5,height*0.8,7);
+  burst(gutter*0.4,height*0.52,7,22,80);
 }
 
 function blur(source:Float32Array,cols:number,rows:number,reach:number):Float32Array {
@@ -125,7 +146,24 @@ function blur(source:Float32Array,cols:number,rows:number,reach:number):Float32A
   return out;
 }
 
-// calm says how much ink a spot may keep, 0 to 1; it keeps the thorns off the words
+// the map under the thorns: a marbled noise field, worked out every few cells and smoothed between
+function terrain(cols:number,rows:number):Float32Array {
+  const step=4, wide=Math.ceil(cols/step)+2, tall=Math.ceil(rows/step)+2, coarse=new Float32Array(wide*tall);
+  for (let y=0; y<tall; y++) for (let x=0; x<wide; x++) {
+    const px=x*step*pitch, py=y*step*pitch;
+    const pull=cloud(px*0.0013+31,py*0.0013+4)-0.5, push=cloud(px*0.0013+9,py*0.0013+57)-0.5;
+    coarse[y*wide+x]=cloud(px*0.0021+pull*2.4,py*0.0021+push*2.4);
+  }
+  const field=new Float32Array(cols*rows);
+  for (let row=0; row<rows; row++) for (let col=0; col<cols; col++) {
+    const x=Math.floor(col/step), y=Math.floor(row/step), fx=col/step-x, fy=row/step-y, i=y*wide+x;
+    const top=coarse[i]+(coarse[i+1]-coarse[i])*fx, bottom=coarse[i+wide]+(coarse[i+wide+1]-coarse[i+wide])*fx;
+    field[row*cols+col]=top+(bottom-top)*fy;
+  }
+  return field;
+}
+
+// calm says how far a spot is from the words, 0 to 1; under them the ink goes faint
 function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)=>number):Print {
   const cols=Math.ceil(width/pitch)+2*pad, rows=Math.ceil(height/pitch)+2*pad;
   const sheet=document.createElement('canvas'); sheet.width=cols; sheet.height=rows;
@@ -137,17 +175,28 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
   // a tight copy for the outline, and a loose one whose contour echoes it a little way out
   const tight=blur(solid,cols,rows,1), loose=blur(blur(solid,cols,rows,4),cols,rows,3);
   const rim=(field:Float32Array,i:number,level:number)=>field[i]>=level && (field[i-1]<level || field[i+1]<level || field[i-cols]<level || field[i+cols]<level);
-  const kept=new Uint8Array(cols*rows);
+  const land=terrain(cols,rows), band=(i:number)=>Math.floor(land[i]*levels);
+  const kept=new Uint8Array(cols*rows), shade=new Uint8Array(cols*rows);
   for (let row=pad; row<rows-pad; row++) for (let col=pad; col<cols-pad; col++) {
     const i=row*cols+col;
-    let ink=rim(tight,i,0.5) ? 1 : cloud(col*0.016+80,row*0.016+3)>0.585 && rim(loose,i,0.12) ? 0.62 : 0;
+    let ink=rim(tight,i,0.5) ? 1 : cloud(col*0.016+80,row*0.016+3)>0.585 && rim(loose,i,0.12) ? 0.62 : 0, weight=1;
+    if (!ink && tight[i]<0.5) {
+      const here=band(i);
+      if (here>band(i-1) || here>band(i+1) || here>band(i-cols) || here>band(i+cols)) {ink=0.66; weight=0.8;}
+    }
     if (!ink) continue;
     // the line breaks up where the noise is thin, like a worn print
-    ink*=calm((col-pad)*pitch,(row-pad)*pitch)*(0.5+cloud(col*0.05+7,row*0.05+2));
-    if (ink>=0.5 || (ink>=0.36 && hash(col+5,row)>=0.5)) kept[i]=1;
+    const near=calm((col-pad)*pitch,(row-pad)*pitch);
+    ink*=0.5+cloud(col*0.05+7,row*0.05+2);
+    if (ink>=0.5 || (ink>=0.36 && hash(col+5,row)>=0.5)) {kept[i]=1; shade[i]=255*weight*(under+(1-under)*near);}
   }
   // stray specks read as dirt on a white page: only runs of a dozen dots or more stay
-  const cells:number[]=[], when:number[]=[], far=Math.hypot(width,height)*0.62;
+  const cells:number[]=[], tone:number[]=[], when:number[]=[], far=Math.hypot(width,height)*0.62;
+  const print=(i:number)=>{
+    const col=i%cols, row=(i-col)/cols, x=(col-pad)*pitch, y=(row-pad)*pitch;
+    cells.push(col-pad,row-pad); tone.push(shade[i]);
+    when.push(Math.min(Math.hypot(width-x,height-y),Math.hypot(x,y)*1.3)/far+hash(col,row+31)*0.14);
+  };
   for (let start=0; start<kept.length; start++) {
     if (kept[start]!==1) continue;
     const run=[start]; kept[start]=2;
@@ -157,14 +206,19 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
         if (kept[next]===1) {kept[next]=2; run.push(next);}
       }
     }
-    if (run.length<12) continue;
-    for (const i of run) {
-      const col=i%cols, row=(i-col)/cols, x=(col-pad)*pitch, y=(row-pad)*pitch;
-      cells.push(col-pad,row-pad);
-      when.push(Math.min(Math.hypot(width-x,height-y),Math.hypot(x,y)*1.3)/far+hash(col,row+31)*0.14);
-    }
+    if (run.length>=12) run.forEach(print);
   }
-  return {cells:Int16Array.from(cells),when:Float32Array.from(when)};
+  // some of the map is shaded in halftone: a lattice of dots that fills in as the tone deepens
+  for (let row=pad; row<rows-pad; row+=2) for (let col=pad; col<cols-pad; col+=2) {
+    const i=row*cols+col;
+    if (kept[i] || loose[i]>0.04) continue;
+    const near=calm((col-pad)*pitch,(row-pad)*pitch);
+    if (near<0.5) continue;
+    const depth=ramp(0.5,0.7,cloud(col*0.0052+40,row*0.0052+11))*(band(i)%2 ? 0.5 : 1)*near;
+    const spot=(col-pad)%4 ? ((row-pad)%4 ? 0.42 : 0.72) : (row-pad)%4 ? 0.72 : 0.16;
+    if (depth>spot+(hash(col,row+9)-0.5)*0.1) {shade[i]=150; print(i);}
+  }
+  return {cells:Int16Array.from(cells),tone:Uint8Array.from(tone),when:Float32Array.from(when)};
 }
 
 export function mountThorns():void {
@@ -180,27 +234,27 @@ export function mountThorns():void {
   const wide=matchMedia('(min-width: 901px)'), mouse=matchMedia('(hover: hover) and (pointer: fine)');
   const block=24, reach=110;
   const blocks=new Map<number,number[]>(), lit=new Map<number,number>();
-  let cells:Int16Array=new Int16Array(0), size='', timer=0, scale=1, dot=1, frame=0, last=0, printing=0;
+  let cells:Int16Array=new Int16Array(0), tone:Uint8Array=new Uint8Array(0), size='', timer=0, scale=1, dot=1, frame=0, last=0, printing=0;
   let first=root.classList.contains('enter');
 
-  const stamp=(sheet:CanvasRenderingContext2D,i:number)=>sheet.fillRect(cells[i]*pitch*scale,cells[i+1]*pitch*scale,dot,dot);
+  const stamp=(sheet:CanvasRenderingContext2D,i:number,level=1)=>{sheet.globalAlpha=level*tone[i/2]/255; sheet.fillRect(cells[i]*pitch*scale,cells[i+1]*pitch*scale,dot,dot);};
 
   function print() {
     const width=canvas.clientWidth, height=canvas.clientHeight;
-    if (!wide.matches || !width || !height) {canvas.width=glow.width=0; cells=new Int16Array(0); blocks.clear(); lit.clear(); size=''; return;}
+    if (!wide.matches || !width || !height) {canvas.width=glow.width=0; cells=new Int16Array(0); tone=new Uint8Array(0); blocks.clear(); lit.clear(); size=''; return;}
     const fit=[width,height,devicePixelRatio].join();
     if (size===fit) return;
     size=fit;
     const column=main!.getBoundingClientRect(), nav=document.querySelector('.nav')?.getBoundingClientRect();
     const calm=(x:number,y:number)=>{
-      // the column of words stays clear, with a ragged edge instead of a wall
+      // the ink thins out toward the column of words, along a ragged edge instead of a wall
       const out=Math.max(column.left-x,x-column.right)+(cloud(x*0.006,y*0.006)-0.5)*70;
       let keep=ramp(6,90,out);
       if (nav && keep) keep*=ramp(16,64,Math.hypot(Math.max(nav.left-x,0,x-nav.right),Math.max(nav.top-y,0,y-nav.bottom)));
       return keep;
     };
     const traced=trace(width,height,column.left,calm);
-    cells=traced.cells;
+    cells=traced.cells; tone=traced.tone;
     scale=Math.max(1,Math.min(3,Math.round(devicePixelRatio || 1))); dot=scale===1 ? 1 : scale===2 ? 3 : 4;
     canvas.width=glow.width=width*scale; canvas.height=glow.height=height*scale;
     context!.fillStyle=getComputedStyle(canvas).color; light!.fillStyle=getComputedStyle(glow).color;
@@ -212,7 +266,7 @@ export function mountThorns():void {
     }
     cancelAnimationFrame(printing);
     if (!first) {for (let i=0; i<cells.length; i+=2) stamp(context!,i); return;}
-    // first visit: the ink spreads out of the two corners it grows from
+    // first visit: the ink spreads out of the two corners the biggest thorns grow from
     first=false;
     const order=Array.from(traced.when.keys()).sort((a,b)=>traced.when[a]-traced.when[b]);
     let done=0, began=0;
@@ -234,8 +288,7 @@ export function mountThorns():void {
       const next=level-fade;
       if (next<=0) {lit.delete(key); continue;}
       lit.set(key,next);
-      light!.globalAlpha=next**1.5;
-      for (const i of blocks.get(key)!) stamp(light!,i);
+      for (const i of blocks.get(key)!) stamp(light!,i,next**1.5);
     }
     frame=lit.size ? requestAnimationFrame(settle) : 0;
   }
