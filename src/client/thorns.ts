@@ -187,10 +187,10 @@ export function mountThorns():void {
 
   function print() {
     const width=canvas.clientWidth, height=canvas.clientHeight;
-    if (!wide.matches || !width || !height) {canvas.width=glow.width=0; cells=new Int16Array(0); blocks.clear(); size=''; return;}
-    const key=[width,height,devicePixelRatio].join();
-    if (size===key) return;
-    size=key;
+    if (!wide.matches || !width || !height) {canvas.width=glow.width=0; cells=new Int16Array(0); blocks.clear(); lit.clear(); size=''; return;}
+    const fit=[width,height,devicePixelRatio].join();
+    if (size===fit) return;
+    size=fit;
     const column=main!.getBoundingClientRect(), nav=document.querySelector('.nav')?.getBoundingClientRect();
     const calm=(x:number,y:number)=>{
       // the column of words stays clear, with a ragged edge instead of a wall
