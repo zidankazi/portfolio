@@ -57,7 +57,7 @@ export async function handler(req,res) {
     if(req.method!=='GET'&&req.method!=='HEAD') {res.writeHead(405,{'Allow':'GET, HEAD'});res.end();return;}
     if(process.env.INKLING_ORIGIN && /^\/inkling(\/|$)/.test(path)) {
       // local only: show a running copy of /inkling under this origin, like the real proxy does
-      const upstream=await fetch(process.env.INKLING_ORIGIN+req.url,{redirect:'manual'});
+      const upstream=await fetch(process.env.INKLING_ORIGIN+req.url,{redirect:'manual',headers:{Accept:req.headers.accept??'*/*'}});
       res.writeHead(upstream.status,{'Content-Type':upstream.headers.get('content-type')??'application/octet-stream',...(upstream.headers.get('location')?{Location:upstream.headers.get('location')}:{})});
       res.end(req.method==='HEAD'?undefined:Buffer.from(await upstream.arrayBuffer()));return;
     }
