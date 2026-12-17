@@ -404,6 +404,7 @@ a.end:hover {
 }
 .mark[src*='tac'] {
   vertical-align: 0.1em;
+  filter: none;
 }
 
 /* the rest is small print, four blocks under hairlines */
