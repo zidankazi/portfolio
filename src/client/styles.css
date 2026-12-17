@@ -57,6 +57,20 @@ body {
 .shell {
   position: relative;
 }
+/* a page that fits the window stays put: the deep bottom margin is only for the end of a long post */
+@media (min-width: 901px) {
+  .shell {
+    padding-bottom: 32px;
+  }
+  .shell:has(article) {
+    padding-bottom: 160px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  html {
+    overscroll-behavior-y: none;
+  }
+}
 @media print, (prefers-contrast: more) {
   .thorns {
     display: none;
