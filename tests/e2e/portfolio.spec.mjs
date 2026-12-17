@@ -27,6 +27,23 @@ test('the home page lists work and links, and external links open in a new tab',
   expect(errors).toEqual([]);
 });
 
+test('thorns are printed in the margins on a wide screen and never under the words',async({page},info)=>{
+  await page.goto('/');
+  const ink=()=>page.evaluate(()=>{
+    const canvas=document.querySelector('canvas.thorns');
+    if(!canvas.width) return null;
+    const scale=canvas.width/canvas.clientWidth,column=document.querySelector('main').getBoundingClientRect();
+    const count=(x,width)=>canvas.getContext('2d').getImageData(Math.round(x*scale),0,Math.round(width*scale),canvas.height).data.filter((value,index)=>index%4===3 && value).length;
+    return {margins:count(0,column.left)+count(column.right,innerWidth-column.right),column:count(column.left,column.width)};
+  });
+  if(info.project.name!=='desktop') {expect(await ink()).toBeNull();return;}
+  await expect.poll(async()=>(await ink()).margins,{timeout:5000}).toBeGreaterThan(2000);
+  expect((await ink()).column).toBe(0);
+  await page.locator('.nav').getByRole('link',{name:'Writing'}).click();
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Writing');
+  expect((await ink()).margins).toBeGreaterThan(2000);
+});
+
 test('the dot picks up where the last page left it after a full page load',async({page})=>{
   await page.addInitScript(()=>{window.dots=[];const tick=()=>{const dot=document.querySelector('.nav-dot');if(dot && getComputedStyle(dot).visibility!=='hidden') {const box=dot.getBoundingClientRect();window.dots.push([box.left,box.top]);}requestAnimationFrame(tick);};requestAnimationFrame(tick);});
   await page.goto('/projects');
