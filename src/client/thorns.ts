@@ -4,7 +4,7 @@ type Spot=[x:number,y:number,turn:number,along:number];
 type Print={cells:Int16Array;tone:Uint8Array;when:Float32Array};
 
 // levels is how many contour lines the map is cut into; under is how much ink survives beneath the words
-const pitch=2, pad=30, deg=Math.PI/180, levels=9, under=0.3;
+const pitch=2, pad=30, deg=Math.PI/180, levels=24, under=0.3;
 
 // the same drawing every visit: all the chance comes from one seed
 let seed=1;
@@ -50,79 +50,71 @@ function strip(spots:Spot[],size:number,width:(along:number)=>number,rough=0.2):
   pen.closePath(); pen.fill();
 }
 const taper=(power:number)=>(along:number)=>(1-along)**power;
-const lens=(along:number)=>Math.sin(Math.PI*along**0.7)**0.7;
 const at=(spots:Spot[],along:number)=>spots[Math.min(spots.length-1,Math.floor(along*(spots.length-1)))];
 
 // one hooked spike off a stem; side is which way it leans
 function thorn(x:number,y:number,turn:number,length:number,size:number,side:number):void {
-  const hook=-side*pick(0.003,0.015);
-  strip(walk(x,y,turn,length,hook,hook*4,0.014),size,taper(pick(1.05,1.4)),0.16);
+  const hook=-side*pick(0.004,0.009)*80/Math.max(40,length);
+  strip(walk(x,y,turn,length,hook,hook*5,0),size,taper(pick(0.85,1.05)),0.04);
 }
 function needles(x:number,y:number,turn:number,count:number,spread:number,short:number,long:number,size:number):void {
   for (let n=0; n<count; n++) {
-    const bend=pick(0.0008,0.003)*(random()<0.5 ? -1 : 1);
-    strip(walk(x,y,turn+pick(-0.5,0.5)*spread,pick(short,long),bend,bend*4,0.016),size*pick(0.6,1),taper(pick(1,1.3)),0.14);
+    const bend=pick(0.0004,0.0014)*(random()<0.5 ? -1 : 1);
+    strip(walk(x,y,turn+((n+pick(0.2,0.8))/count-0.5)*spread,pick(short,long),bend,bend*3,0.003),size*pick(0.7,1),taper(pick(0.9,1.15)),0.04);
   }
 }
-function vine(x:number,y:number,turn:number,length:number,size:number,bend=0,fork=0,reach=1):void {
-  const stem=walk(x,y,turn,length,bend,0,0.02);
-  strip(stem,size,along=>0.25*(1-along)+0.75*(1-along)**0.6,0.24);
-  let along=pick(0.03,0.08), side=random()<0.5 ? 1 : -1;
-  while (along<0.96) {
-    const [px,py,heading]=at(stem,along), spike=pick(28,84)*(1-along*0.4)*reach;
-    thorn(px,py,heading+side*pick(40,76)*deg,spike,Math.max(7,size*pick(0.55,0.85)*(1-along*0.4)),side);
-    if (random()<0.3) {const [qx,qy,back]=at(stem,Math.min(0.98,along+8/length)); thorn(qx,qy,back-side*pick(50,90)*deg,spike*pick(0.3,0.5),6,-side);}
-    if (random()<fork) vine(px,py,heading+side*pick(24,52)*deg,length*pick(0.25,0.45)*(1-along*0.6),Math.max(8,size*0.7*(1-along*0.5)),-side*pick(0,0.006),0,0.75);
-    side=random()<0.7 ? -side : side; along+=pick(22,56)/length;
+// a cane: a long stem that narrows to a point, thorns down both sides at an even pace
+function vine(x:number,y:number,turn:number,length:number,size:number,bend=0):void {
+  const stem=walk(x,y,turn,length,bend,0,0.003), width=(along:number)=>0.2*(1-along)+0.8*(1-along)**0.5;
+  strip(stem,size,width,0.05);
+  let along=pick(0.03,0.07), side=random()<0.5 ? 1 : -1;
+  while (along<0.95) {
+    // a thorn starts at the heart of the stem, so it is cut long enough to clear the bark
+    const [px,py,heading]=at(stem,along), girth=size*Math.max(0.3,width(along));
+    thorn(px,py,heading+side*pick(52,70)*deg,girth*pick(2.3,3.1),girth*0.95,side);
+    side=-side; along+=girth*pick(1.9,2.7)/length;
   }
 }
-function ribbon(x:number,y:number,turn:number,length:number,size:number,bend:number,thorns=0):void {
-  const band=walk(x,y,turn,length,bend,0,0.006);
-  strip(band,size,lens,0.28);
-  for (let n=0; n<thorns; n++) {
-    const [px,py,heading]=at(band,pick(0.15,0.85)), side=random()<0.5 ? 1 : -1;
-    thorn(px,py,heading+side*pick(42,74)*deg,pick(30,70),Math.max(7,size*0.7),side);
+// a caltrop: spikes of two lengths around a small heart, cut as one shape
+function star(x:number,y:number,points:number,inner:number,outer:number):void {
+  const spin=random()*Math.PI*2;
+  pen.beginPath();
+  for (let n=0; n<points*2; n++) {
+    const angle=spin+n*Math.PI/points, far=n%2 ? inner : outer*(n%4 ? 0.62 : 1);
+    pen.lineTo(x+Math.cos(angle)*far,y+Math.sin(angle)*far);
+  }
+  pen.closePath(); pen.fill();
+}
+// a four pointed glint with hollow sides
+function glint(x:number,y:number,size:number):void {
+  pen.beginPath(); pen.moveTo(x,y-size);
+  for (const [tx,ty] of [[size*0.72,0],[0,size],[-size*0.72,0],[0,-size]]) pen.quadraticCurveTo(x,y,x+tx,y+ty);
+  pen.fill();
+}
+// a strand of barbed wire, pulled almost straight
+function wire(x:number,y:number,toX:number,toY:number):void {
+  const length=Math.hypot(toX-x,toY-y), strand=walk(x,y,Math.atan2(toY-y,toX-x)-0.00006*length,length,0.00012);
+  strip(strand,3,()=>1,0);
+  for (let along=30/length; along<1; along+=74/length) {
+    const [px,py,heading]=at(strand,along);
+    for (const lean of [62,118,242,298]) strip(walk(px,py,heading+lean*deg,19),5,taper(0.9),0);
   }
 }
-function burst(x:number,y:number,count:number,short:number,long:number):void {
-  for (let n=0; n<count; n++) {
-    const angle=random()*Math.PI*2, off=pick(0,9), bend=pick(-0.012,0.012);
-    strip(walk(x+Math.cos(angle)*off,y+Math.sin(angle)*off,angle+pick(-0.3,0.3),pick(short,long),bend,bend*3,0.014),pick(3.5,7),taper(pick(1,1.5)));
-  }
-}
-// a stem that winds itself up at the end, thorns on the outside
-function coil(x:number,y:number,turn:number,length:number,size:number,bend:number,curl:number):void {
-  const stem=walk(x,y,turn,length,bend,curl,0.01), side=curl<0 ? 1 : -1;
-  strip(stem,size,taper(0.8),0.2);
-  for (let along=pick(0.04,0.1); along<0.8; along+=pick(30,60)/length) {
-    const [px,py,heading]=at(stem,along);
-    thorn(px,py,heading+side*pick(44,72)*deg,pick(26,64)*(1-along*0.6),Math.max(6,size*0.7*(1-along*0.5)),side);
-  }
-}
-// the big growth climbs out of the bottom right and a smaller one answers from the top left;
-// the other two corners and a few long stems across the middle are quieter
+// one heavy cane rises in each margin, with a fan of needles in the corner across from it. caltrops,
+// glints and two strands of wire sit in the space between; nothing is mirrored and little overlaps
 function grow(width:number,height:number,gutter:number):void {
-  const unit=Math.max(0.55,Math.min(1.3,gutter/420));
-  needles(width+30,height+40,228*deg,6,1.1,260*unit,560*unit,18);
-  vine(width+24,height*0.46,112*deg,760*unit,20,0.0016,0.18,1.35);
-  vine(width-70*unit,height+24,-97*deg,height*0.72,16,-0.0005,0.14,1.3);
-  ribbon(width+30,height*0.2,118*deg,620*unit,13,0.0021,5);
-  ribbon(width-gutter*0.95,height+20,-28*deg,520*unit,12,-0.0016,4);
-  burst(width-gutter*0.62,height-70*unit,8,26,96);
+  const unit=Math.max(0.6,Math.min(1.35,gutter/420)), right=width-gutter;
+  vine(width-gutter*0.1,height+70,-100*deg,height*0.8,66*unit,-0.0005);
+  needles(width+40,-50,133*deg,5,0.85,170*unit,330*unit,22*unit);
+  star(right+gutter*0.27,height*0.8,7,13*unit,62*unit);
+  glint(right+gutter*0.2,height*0.37,42*unit); glint(width-gutter*0.15,height*0.53,22*unit); glint(right+gutter*0.13,height*0.6,13*unit);
+  wire(width+40,height*0.44,width*0.5,-40);
 
-  needles(-30,-40,48*deg,4,0.9,200*unit,430*unit,15);
-  vine(-24,height*0.36,-52*deg,540*unit,17,0.0019,0.16,1.25);
-  ribbon(-30,height*0.66,-80*deg,430*unit,12,0.004,4);
-
-  vine(width-gutter*0.42,-24,104*deg,height*0.5,15,0.0012,0.14,1.1);
-  coil(width+20,height*0.08,164*deg,520*unit,13,-0.0012,-0.05);
-  vine(gutter*0.3,height+24,-76*deg,height*0.56,16,0.0011,0.16,1.2);
-  coil(-20,height*0.9,-14*deg,470*unit,12,-0.0016,-0.06);
-  coil(gutter*0.5,-20,82*deg,380*unit,11,0.0014,0.07);
-  needles(width+30,height*0.3,152*deg,2,0.2,width*0.42,width*0.6,8);
-  needles(-30,height*0.78,-34*deg,2,0.24,width*0.3,width*0.48,7);
-  needles(width*0.56,height+30,-118*deg,2,0.3,height*0.5,height*0.8,7);
-  burst(gutter*0.4,height*0.52,7,22,80);
+  vine(gutter*0.8,height+60,-118*deg,height*0.72,52*unit,0.0004);
+  needles(-40,-50,50*deg,4,0.8,180*unit,380*unit,20*unit);
+  star(gutter*0.2,height*0.76,6,11*unit,52*unit);
+  glint(gutter*0.62,height*0.5,36*unit); glint(gutter*0.5,height*0.31,18*unit); glint(gutter*0.12,height*0.52,13*unit);
+  wire(-40,height*0.58,width*0.62,height+40);
 }
 
 function blur(source:Float32Array,cols:number,rows:number,reach:number):Float32Array {
@@ -146,13 +138,22 @@ function blur(source:Float32Array,cols:number,rows:number,reach:number):Float32A
   return out;
 }
 
-// the map under the thorns: a marbled noise field, worked out every few cells and smoothed between
-function terrain(cols:number,rows:number):Float32Array {
-  const step=4, wide=Math.ceil(cols/step)+2, tall=Math.ceil(rows/step)+2, coarse=new Float32Array(wide*tall);
+// the map under the thorns: smooth hills, stirred into a spiral in a few places. it is worked
+// out every few cells and smoothed between
+function terrain(cols:number,rows:number,width:number,height:number,gutter:number):Float32Array {
+  const swirls=[[gutter*0.5,height*0.27,gutter*0.62,6.5],[width-gutter*0.4,height*0.72,gutter*0.58,-7.5],[width*0.6,height*1.04,330,5]];
+  const step=3, wide=Math.ceil(cols/step)+2, tall=Math.ceil(rows/step)+2, coarse=new Float32Array(wide*tall);
   for (let y=0; y<tall; y++) for (let x=0; x<wide; x++) {
-    const px=x*step*pitch, py=y*step*pitch;
-    const pull=cloud(px*0.0013+31,py*0.0013+4)-0.5, push=cloud(px*0.0013+9,py*0.0013+57)-0.5;
-    coarse[y*wide+x]=cloud(px*0.0021+pull*2.4,py*0.0021+push*2.4);
+    let px=(x*step-pad)*pitch, py=(y*step-pad)*pitch;
+    for (const [cx,cy,size,twist] of swirls) {
+      const dx=px-cx, dy=py-cy, far=Math.hypot(dx,dy);
+      if (far>=size) continue;
+      const angle=twist*(1-far/size)**2, cos=Math.cos(angle), sin=Math.sin(angle);
+      px=cx+dx*cos-dy*sin; py=cy+dx*sin+dy*cos;
+    }
+    const pull=noise(px*0.0016+31,py*0.0016+4)-0.5, push=noise(px*0.0016+9,py*0.0016+57)-0.5;
+    px=px*0.0023+pull*0.9+3.1; py=py*0.0023+push*0.9+8.7;
+    coarse[y*wide+x]=noise(px,py)*0.7+noise(px*2.3+5.2,py*2.3+1.3)*0.3;
   }
   const field=new Float32Array(cols*rows);
   for (let row=0; row<rows; row++) for (let col=0; col<cols; col++) {
@@ -163,6 +164,14 @@ function terrain(cols:number,rows:number):Float32Array {
   return field;
 }
 
+// tone is printed as a halftone: dots on every other cell, filled in by an ordered screen
+const screen=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const toned=(col:number,row:number,tone:number)=>!(col&1) && !(row&1) && screen[(row>>1&3)*4+(col>>1&3)]<tone*16;
+// the high ground of the map is tinted, a step heavier with each rise
+const tint=(rise:number)=>rise<0.56 ? 0 : rise<0.61 ? 0.07 : rise<0.66 ? 0.13 : rise<0.71 ? 0.26 : 0.5;
+// numerals for the heights marked on the summits, three cells wide and five tall
+const digits=[0x7b6f,0x2c97,0x73e7,0x73cf,0x5bc9,0x79cf,0x79ef,0x7249,0x7bef,0x7bcf];
+
 // calm says how far a spot is from the words, 0 to 1; under them the ink goes faint
 function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)=>number):Print {
   const cols=Math.ceil(width/pitch)+2*pad, rows=Math.ceil(height/pitch)+2*pad;
@@ -172,51 +181,66 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
   seed=20261216; grow(width,height,gutter);
   const pixels=pen.getImageData(0,0,cols,rows).data, solid=new Float32Array(cols*rows);
   for (let i=0; i<solid.length; i++) solid[i]=pixels[i*4+3]/255;
-  // a tight copy for the outline, and a loose one whose contour echoes it a little way out
+  // a tight copy for the outline, and a loose one for the shading and the shadow
   const tight=blur(solid,cols,rows,1), loose=blur(blur(solid,cols,rows,4),cols,rows,3);
   const rim=(field:Float32Array,i:number,level:number)=>field[i]>=level && (field[i-1]<level || field[i+1]<level || field[i-cols]<level || field[i+cols]<level);
-  const land=terrain(cols,rows), band=(i:number)=>Math.floor(land[i]*levels);
-  const kept=new Uint8Array(cols*rows), shade=new Uint8Array(cols*rows);
+  const land=terrain(cols,rows,width,height,gutter), band=(i:number)=>Math.floor(land[i]*levels);
+  // kept: 1 a line waiting to be checked, 2 a line that stays, 3 nothing may print here
+  const kept=new Uint8Array(cols*rows), shade=new Uint8Array(cols*rows), near=new Float32Array(cols*rows);
   for (let row=pad; row<rows-pad; row++) for (let col=pad; col<cols-pad; col++) {
     const i=row*cols+col;
-    let ink=rim(tight,i,0.5) ? 1 : cloud(col*0.016+80,row*0.016+3)>0.585 && rim(loose,i,0.12) ? 0.62 : 0, weight=1;
+    near[i]=calm((col-pad)*pitch,(row-pad)*pitch);
+    let ink=rim(tight,i,0.5) ? 1 : 0;
     if (!ink && tight[i]<0.5) {
+      // contour lines: every fourth is drawn whole, the ones between are dotted and stop short of the words
       const here=band(i);
-      if (here>band(i-1) || here>band(i+1) || here>band(i-cols) || here>band(i+cols)) {ink=0.66; weight=0.8;}
+      if (here>band(i-1) || here>band(i+1) || here>band(i-cols) || here>band(i+cols)) ink=here%4 ? ((col+row)&1 || near[i]<0.35 ? 0 : 0.6) : 0.8;
     }
-    if (!ink) continue;
-    // the line breaks up where the noise is thin, like a worn print
-    const near=calm((col-pad)*pitch,(row-pad)*pitch);
-    ink*=0.5+cloud(col*0.05+7,row*0.05+2);
-    if (ink>=0.5 || (ink>=0.36 && hash(col+5,row)>=0.5)) {kept[i]=1; shade[i]=255*weight*(under+(1-under)*near);}
+    if (ink) {kept[i]=1; shade[i]=255*ink*(under+(1-under)*near[i]);}
   }
-  // stray specks read as dirt on a white page: only runs of a dozen dots or more stay
   const cells:number[]=[], tone:number[]=[], when:number[]=[], far=Math.hypot(width,height)*0.62;
-  const print=(i:number)=>{
+  const print=(i:number,weight?:number)=>{
     const col=i%cols, row=(i-col)/cols, x=(col-pad)*pitch, y=(row-pad)*pitch;
-    cells.push(col-pad,row-pad); tone.push(shade[i]);
+    cells.push(col-pad,row-pad); tone.push(weight ?? shade[i]);
     when.push(Math.min(Math.hypot(width-x,height-y),Math.hypot(x,y)*1.3)/far+hash(col,row+31)*0.14);
   };
+  // stray specks read as dirt on a white page: only lines of a dozen dots or more stay.
+  // dotted lines are joined across their gaps for the count
   for (let start=0; start<kept.length; start++) {
     if (kept[start]!==1) continue;
     const run=[start]; kept[start]=2;
     for (let n=0; n<run.length; n++) {
-      for (const step of [-cols-1,-cols,-cols+1,-1,1,cols-1,cols,cols+1]) {
+      for (const step of [-cols-1,-cols,-cols+1,-1,1,cols-1,cols,cols+1,-2,2,-2*cols,2*cols]) {
         const next=run[n]+step;
         if (kept[next]===1) {kept[next]=2; run.push(next);}
       }
     }
-    if (run.length>=12) run.forEach(print);
+    if (run.length>=12) run.forEach(i=>print(i)); else for (const i of run) kept[i]=0;
   }
-  // some of the map is shaded in halftone: a lattice of dots that fills in as the tone deepens
-  for (let row=pad; row<rows-pad; row+=2) for (let col=pad; col<cols-pad; col+=2) {
+  // summits get a small cross and their height, like a surveyed map
+  const span=44;
+  for (let row=pad+span; row<rows-pad-span; row+=4) for (let col=pad+span; col<cols-pad-span; col+=4) {
+    const i=row*cols+col, peak=land[i];
+    if (peak<0.66 || near[i]<1 || loose[i]>0) continue;
+    let top=true;
+    for (let dy=-span; dy<=span && top; dy+=4) for (let dx=-span; dx<=span; dx+=4) if (land[i+dy*cols+dx]>peak || (land[i+dy*cols+dx]===peak && (dy<0 || (dy===0 && dx<0)))) {top=false; break;}
+    if (!top) continue;
+    for (let dy=-6; dy<=8; dy++) for (let dx=-6; dx<=20; dx++) if (kept[i+dy*cols+dx]!==2) kept[i+dy*cols+dx]=3;
+    for (let arm=-3; arm<=3; arm++) {print(i+arm,215); if (arm) print(i+arm*cols,215);}
+    String(Math.round(peak*1000)).split('').forEach((digit,place)=>{
+      for (let bit=0; bit<15; bit++) if (digits[+digit]>>14-bit&1) print(i+(bit/3|0)*cols+bit%3+6+place*4,190);
+    });
+  }
+  // then the tone: bodies of the thorns shaded toward one side, their shadows on the map, and the map's own tints
+  for (let row=pad; row<rows-pad; row++) for (let col=pad; col<cols-pad; col++) {
     const i=row*cols+col;
-    if (kept[i] || loose[i]>0.04) continue;
-    const near=calm((col-pad)*pitch,(row-pad)*pitch);
-    if (near<0.5) continue;
-    const depth=ramp(0.5,0.7,cloud(col*0.0052+40,row*0.0052+11))*(band(i)%2 ? 0.5 : 1)*near;
-    const spot=(col-pad)%4 ? ((row-pad)%4 ? 0.42 : 0.72) : (row-pad)%4 ? 0.72 : 0.16;
-    if (depth>spot+(hash(col,row+9)-0.5)*0.1) {shade[i]=150; print(i);}
+    if (kept[i]) continue;
+    const x=col-pad, y=row-pad;
+    if ((x|y)&1 || near[i]<0.15) continue;
+    const fade=ramp(0.15,1,near[i]);
+    if (tight[i]>=0.5) {if (tight[i-1]+tight[i+1]+tight[i-cols]+tight[i+cols]>3.99 && toned(x,y,(0.06+0.7*(1-loose[i+5*cols+5])**1.6)*fade)) print(i,130); continue;}
+    const cast=loose[i-5*cols-5]*0.6;
+    if (toned(x,y,Math.max(cast,tint(land[i]))*fade)) print(i,135);
   }
   return {cells:Int16Array.from(cells),tone:Uint8Array.from(tone),when:Float32Array.from(when)};
 }
