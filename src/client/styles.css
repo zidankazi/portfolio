@@ -427,8 +427,8 @@ html.motion .ch {
   }
 }
 
-/* while the page is scrolled the serif names scramble (scramble.ts). each letter sits in a slot
-   as wide as the letter it belongs to, and the stand-in is centred over it however wide it is */
+/* while the page is scrolled the serif names scramble into symbols (scramble.ts). each letter sits
+   in a slot as wide as the letter it belongs to, and the symbol is centred over it however wide it is */
 .slot {
   display: inline-block;
   text-align: center;
@@ -437,6 +437,14 @@ html.motion .ch {
 .slot > span {
   display: inline-block;
   margin-inline: -1em;
+}
+/* the symbols are set upright in the mono, smaller, and spaced evenly across their word */
+.slot > .sym {
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 0.7em;
+  letter-spacing: 0;
+  transform: translateX(var(--x, 0));
 }
 .scr-show {
   user-select: none;
