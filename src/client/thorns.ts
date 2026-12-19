@@ -268,7 +268,10 @@ function mount():void {
   // simply there, as if it never left, and the old page writes down when it went for that
   let seen=0;
   try {seen=Number(sessionStorage.getItem(key)); sessionStorage.setItem(key,'1');} catch {}
-  let first=!seen && !still;
+  // on this site the page has already decided whether its intro plays, and the ink goes with it
+  const root=document.documentElement;
+  let first=(root.classList.contains('js') ? root.classList.contains('enter') : !seen) && !still;
+  const spreading=first;
 
   const stamp=(sheet:CanvasRenderingContext2D,i:number,level=1)=>{sheet.globalAlpha=level*tone[i/2]/255; sheet.fillRect(cells[i]*pitch*scale,cells[i+1]*pitch*scale,dot,dot);};
 
@@ -341,7 +344,7 @@ function mount():void {
   }
 
   print();
-  if (seen && !still && Date.now()-seen>4000) canvas.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease'});
+  if (seen && !spreading && !still && Date.now()-seen>4000) canvas.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease'});
   addEventListener('resize',()=>{clearTimeout(timer); timer=window.setTimeout(print,160);});
   addEventListener('pointermove',wake,{passive:true});
   addEventListener('pagehide',()=>{try {sessionStorage.setItem(key,String(Date.now()));} catch {}});
