@@ -2,6 +2,7 @@ import type {Track} from '../shared/track.js';
 import {mountPreview} from './preview.js';
 import {mountUnderlines} from './motion.js';
 import {mountRouter} from './router.js';
+import {mountReveal} from './reveal.js';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag); if (className) node.className=className; node.textContent=text; return node;
@@ -169,4 +170,4 @@ function mountPage() {
   mountCopy(); mountSpotify(signal); mountCalendar(signal); mountPreview(signal);
   mountUnderlines();
 }
-mountPage(); mountRouter(mountPage);
+mountPage(); mountReveal(); mountRouter(mountPage);

@@ -132,7 +132,8 @@ const pages=[['/','About'],['/writing','Writing'],['/projects','Projects']] as c
 const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Newsreader:ital,opsz,wght@1,6..72,200..800&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
 
 // the intro animation plays once per visit; moving between pages crossfades instead
-const boot=`<script>(()=>{const h=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;
+// ?reveal=print, register or both tries out a different intro, and plays it on every load
+const boot=`<script>(()=>{const h=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');const r=new URLSearchParams(location.search).get('reveal');if(['print','register','both'].includes(r)){h.dataset.reveal=r;h.classList.add('enter');return}try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;
 
 function shell(path:string,title:string,description:string,body:string,script:string,stylesheet:string):string {
   const canonical=siteUrl+path.slice(1);
