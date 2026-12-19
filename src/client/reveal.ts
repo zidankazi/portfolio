@@ -8,7 +8,7 @@ const whole='img, .sheen';
 // these are left alone: a label that is hidden until used, and the waiting shimmer
 const skipped='.copy-done, .shimmer';
 
-const span=480, jitter=80, lead=40, longest=320;
+const span=480, jitter=80, lead=40, longest=400;
 const scatter=(index:number)=>(Math.imul(index+1,2654435761)>>>0)/4294967296;
 
 export function mountReveal():void {
@@ -17,23 +17,30 @@ export function mountReveal():void {
   if (!root.dataset.reveal) return;
   if (!root.classList.contains('enter') || !say || !fine) {delete root.dataset.reveal; return;}
 
-  const units:HTMLElement[]=[], made:HTMLElement[]=[];
+  // every unit belongs to a word, so that a whole word's red plate can land at once
+  const units:HTMLElement[]=[], made:HTMLElement[]=[], words:number[]=[];
+  const names=new Map<Element,number>();
+  let word=0;
   const split=(node:Node,letters:boolean)=>{
     for (const child of [...node.childNodes]) {
       if (child instanceof Text) {
         const parent=child.parentElement!;
         // the name is already one element per letter
-        if (parent.parentElement?.classList.contains('ch')) {parent.classList.add('g'); units.push(parent); continue;}
+        const name=parent.parentElement?.closest('.word');
+        if (name) {
+          if (!names.has(name)) names.set(name,++word);
+          parent.classList.add('g'); units.push(parent); words.push(names.get(name)!); continue;
+        }
         const piece=document.createDocumentFragment();
         for (const part of letters ? [...child.data] : child.data.split(/(\s+)/)) {
-          if (!part.trim()) {piece.append(part); continue;}
+          if (!part.trim()) {word++; piece.append(part); continue;}
           const unit=document.createElement('span');
           unit.className='g'; unit.textContent=part;
-          units.push(unit); made.push(unit); piece.append(unit);
+          units.push(unit); made.push(unit); words.push(word); piece.append(unit);
         }
         child.replaceWith(piece);
       } else if (child instanceof HTMLElement && !child.matches(skipped)) {
-        if (child.matches(whole)) {child.classList.add('g','whole'); units.push(child);}
+        if (child.matches(whole)) {child.classList.add('g','whole'); units.push(child); words.push(++word); word++;}
         else split(child,letters);
       }
     }
@@ -49,12 +56,15 @@ export function mountReveal():void {
       return Math.min(Math.hypot(x,y),Math.hypot(width-x,height-y)*1.25);
     });
     const first=Math.min(...when), range=Math.max(...when)-first || 1;
-    units.forEach((unit,index)=>unit.style.setProperty('--d',Math.round(lead+(when[index]-first)/range*span+scatter(index)*jitter)+'ms'));
+    const delays=when.map((value,index)=>Math.round(lead+(value-first)/range*span+scatter(index)*jitter));
+    const plates=new Map<number,number>();
+    delays.forEach((delay,index)=>plates.set(words[index],Math.min(delay,plates.get(words[index]) ?? delay)));
+    units.forEach((unit,index)=>{unit.style.setProperty('--d',delays[index]+'ms'); unit.style.setProperty('--w',plates.get(words[index])+'ms');});
     root.classList.add('split');
     setTimeout(()=>{
       if (!say.isConnected) return;
       for (const unit of made) unit.replaceWith(unit.textContent ?? '');
-      for (const unit of units) {unit.classList.remove('g','whole'); unit.style.removeProperty('--d');}
+      for (const unit of units) {unit.classList.remove('g','whole'); unit.style.removeProperty('--d'); unit.style.removeProperty('--w');}
       say.normalize(); fine.normalize();
       root.classList.add('landed');
     },lead+span+jitter+longest+120);

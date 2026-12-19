@@ -800,7 +800,8 @@ html.enter[data-reveal]:not(.split) :is(.say, .fine) {
   animation: hold 1ms 1500ms backwards;
 }
 html.enter.split[data-reveal] .say,
-html.enter[data-reveal] .fine .row {
+html.enter[data-reveal] .fine .row,
+html.enter[data-reveal] .ch > span {
   animation: none;
 }
 @keyframes hold {
@@ -840,32 +841,33 @@ html.enter.split[data-reveal='print'] .ch > .g {
     background-size: 2px 2px, 2px 2px;
   }
 }
-/* register: a red plate lands first and out of place, the black lands over it, and the two are pulled square */
+/* register: a word's red plate lands whole, a little down and to the right, then the black is set
+   over it a letter at a time and the red is pulled in underneath. the red sits toward the letters
+   that come after, which are painted later, so it never shows on top of ink that has landed */
 html.enter.split[data-reveal='register'] .g:not(.whole),
 html.enter.split[data-reveal='both'] .ch > .g {
   background: none;
-  animation: register 320ms steps(1, end) var(--d) backwards;
+  animation:
+    ink 1ms calc(var(--d) + 90ms) backwards,
+    plate 400ms steps(1, end) var(--w) backwards;
 }
-@keyframes register {
-  0% {
+@keyframes ink {
+  from {
     -webkit-text-fill-color: transparent;
+  }
+}
+@keyframes plate {
+  0% {
     text-shadow: none;
   }
   1% {
-    -webkit-text-fill-color: transparent;
-    text-shadow: -0.11em 0.05em 0 rgb(163 38 56 / 0.85);
+    text-shadow: 0.09em 0.04em 0 rgb(163 38 56 / 0.85);
   }
-  30% {
-    -webkit-text-fill-color: currentColor;
-    text-shadow: 0.06em -0.03em 0 rgb(163 38 56 / 0.85);
-  }
-  58% {
-    -webkit-text-fill-color: currentColor;
-    text-shadow: 0.022em 0 0 rgb(163 38 56 / 0.85);
+  62% {
+    text-shadow: 0.035em 0.015em 0 rgb(163 38 56 / 0.85);
   }
   82%,
   to {
-    -webkit-text-fill-color: currentColor;
     text-shadow: none;
   }
 }
