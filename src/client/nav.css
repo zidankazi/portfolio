@@ -13,14 +13,18 @@ html {
   height: 100lvh;
   pointer-events: none;
   color: #8a8a8a;
+  /* the one flower among the thorns is the only colour in the drawing */
+  --rose: #a32638;
 }
 .thorns.wake {
   color: #171717;
+  --rose: #6b1120;
 }
 /* on a 1x screen each dot is a single pixel, so it takes darker ink to weigh the same */
 @media (max-resolution: 1.49dppx) {
   .thorns {
     color: #565656;
+    --rose: #7f0f22;
   }
 }
 @media print, (prefers-contrast: more) {
