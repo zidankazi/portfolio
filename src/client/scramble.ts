@@ -1,24 +1,31 @@
-// the serif names in the opening sentence scramble while the page is being scrolled, and how fast
-// the letters change follows how fast the scroll is. a slow drag flips a few letters now and then;
-// a hard flick churns every one of them. when the scroll dies down they settle back left to right.
-// each letter keeps the exact width it had, so nothing around the names moves, and at rest the
-// page is put back exactly as it was
+// the serif names in the opening sentence scramble into symbols while the page is being scrolled,
+// and the scroll drives it: the symbols wipe across each name from the left and keep changing at
+// the speed of the scroll, slowly on a slow drag and every frame on a hard flick. when the scroll
+// dies down the real letters are typed back from the left behind a blinking underscore. each
+// letter keeps the exact width it had, so nothing around the names moves, and at rest the page is
+// put back exactly as it was
 
 type Slot={glyph:HTMLElement;real:string};
-type Group={slots:Slot[];settled:number};
+type Group={slots:Slot[];covered:number;beat:number};
 
-// one change of letters for every this many pixels scrolled, the speed at which every letter is
-// in play, and the speed under which the names start to settle
-const stride=30, flatOut=1800, idle=50;
-// stand-ins come from letters of the same case and about the same width, so a scrambled word
-// keeps its outline and the letters don't pile into each other
-const sets=['fijlrt','mw','abcdeghknopqsuvxyz','IJLT','MW','ABCDEFGHKNOPQRSUVXYZ'];
-function other(real:string,shown:string):string {
-  const set=sets.find(letters=>letters.includes(real));
-  if (!set) return real;
-  const rest=[...set].filter(letter=>letter!==real), fresh=rest.filter(letter=>letter!==shown);
-  const pool=fresh.length ? fresh : rest;
-  return pool[Math.floor(Math.random()*pool.length)];
+// one change of symbols for every this many pixels scrolled, the speed under which the names
+// start coming back, and how long each beat of coming back lasts
+const stride=30, idle=80, beat=22;
+const symbols='_!X$0-+*#';
+function symbol(avoid=''):string {
+  let next=avoid;
+  while (next===avoid) next=symbols[Math.floor(Math.random()*symbols.length)];
+  return next;
+}
+// the letters of a word are all different widths, but its symbols are spaced evenly across it,
+// like type from a typewriter: each one is told how far to sit from the middle of its own slot
+function spread(glyphs:HTMLElement[],widths:number[]):void {
+  const whole=widths.reduce((sum,width)=>sum+width,0);
+  let left=0;
+  glyphs.forEach((glyph,index)=>{
+    glyph.style.setProperty('--x',((index+0.5)*whole/glyphs.length-left-widths[index]/2).toFixed(2)+'px');
+    left+=widths[index];
+  });
 }
 const element=(className:string,text='')=>{const node=document.createElement('span'); if (className) node.className=className; node.textContent=text; return node;};
 
@@ -33,7 +40,7 @@ export function mountScramble(signal:AbortSignal):void {
 
   function engage() {
     // measure everything first, then change the page once
-    const names=[...say!.querySelectorAll<HTMLElement>('h1 .ch')].map(slot=>({slot,width:slot.getBoundingClientRect().width}));
+    const names=[...say!.querySelectorAll<HTMLElement>('h1 .word')].map(word=>[...word.querySelectorAll<HTMLElement>('.ch')].map(slot=>({slot,width:slot.getBoundingClientRect().width})));
     const range=document.createRange();
     const runs=[...say!.querySelectorAll<HTMLElement>('a, .nm')].map(target=>{
       const walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT), texts:{text:Text;widths:number[]}[]=[];
@@ -52,23 +59,27 @@ export function mountScramble(signal:AbortSignal):void {
     });
 
     const name:Slot[]=[];
-    for (const {slot,width} of names) {
-      const glyph=slot.firstElementChild as HTMLElement, real=glyph.textContent ?? '';
-      slot.style.width=width+'px'; slot.classList.add('slot');
-      name.push({glyph,real});
-      undo.push(()=>{glyph.textContent=real; slot.style.removeProperty('width'); slot.classList.remove('slot');});
+    for (const word of names) {
+      for (const {slot,width} of word) {
+        const glyph=slot.firstElementChild as HTMLElement, real=glyph.textContent ?? '';
+        slot.style.width=width+'px'; slot.classList.add('slot');
+        name.push({glyph,real});
+        undo.push(()=>{glyph.textContent=real; glyph.classList.remove('sym'); glyph.removeAttribute('style'); slot.style.removeProperty('width'); slot.classList.remove('slot');});
+      }
+      spread(word.map(({slot})=>slot.firstElementChild as HTMLElement),word.map(({width})=>width));
     }
-    groups=[{slots:name,settled:0}];
+    groups=[{slots:name,covered:0,beat:0}];
     for (const texts of runs) {
       const slots:Slot[]=[];
       for (const {text,widths} of texts) {
         // screen readers and the clipboard keep the real words; the letters on show are only for the eye
         const wrap=element('scr'), show=element('scr-show');
         show.setAttribute('aria-hidden','true');
-        let word:HTMLElement | null=null;
+        let word:HTMLElement | null=null, glyphs:HTMLElement[]=[], sizes:number[]=[];
+        const close=()=>{if (glyphs.length) spread(glyphs,sizes); glyphs=[]; sizes=[];};
         Array.from(text.data,(char,index)=>{
           if (!char.trim()) {
-            word=null;
+            word=null; close();
             if (!widths[index]) {show.append(char); return;}
             const gap=element('slot',char);
             gap.style.width=widths[index]+'px'; show.append(gap); return;
@@ -77,45 +88,67 @@ export function mountScramble(signal:AbortSignal):void {
           const slot=element('slot'), glyph=element('',char);
           slot.style.width=widths[index]+'px';
           slot.append(glyph); word.append(slot);
-          slots.push({glyph,real:char});
+          slots.push({glyph,real:char}); glyphs.push(glyph); sizes.push(widths[index]);
         });
+        close();
         wrap.append(element('sr',text.data),show);
         text.replaceWith(wrap);
         undo.push(()=>wrap.replaceWith(text));
       }
-      groups.push({slots,settled:0});
+      groups.push({slots,covered:0,beat:0});
     }
   }
   function rest() {
     for (const step of undo) step();
     groups=[]; undo=[];
   }
-  const show=(slot:Slot,char:string)=>{if (slot.glyph.textContent!==char) slot.glyph.textContent=char;};
+  const show=(slot:Slot,char:string)=>{
+    if (slot.glyph.textContent===char) return;
+    slot.glyph.textContent=char; slot.glyph.classList.toggle('sym',char!==slot.real);
+  };
+  // no symbol repeats the one before it, in place or in the row
+  const churn=(slots:Slot[],from:number,to:number)=>{
+    for (let index=from; index<to; index++) {
+      let next=symbol(slots[index].glyph.textContent ?? '');
+      if (index>from && next===slots[index-1].glyph.textContent) next=symbol(next);
+      show(slots[index],next);
+    }
+  };
 
   function tick(now:number) {
     const elapsed=Math.max(1,Math.min(64,now-last)); last=now;
     // a wheel that scrolls the page reports both; take whichever saw more
     const travel=Math.max(wheel,moved); wheel=moved=0;
-    speed+=(travel/elapsed*1000-speed)*Math.min(1,elapsed/110);
+    speed+=(travel/elapsed*1000-speed)*Math.min(1,elapsed/70);
     if (speed>=idle) {
       if (!groups.length) engage();
-      for (const group of groups) group.settled=0;
       phase+=speed*elapsed/1000/stride;
       if (phase>=1) {
-        phase%=1;
-        const share=0.25+0.75*Math.min(1,speed/flatOut);
-        for (const group of groups) for (const slot of group.slots) show(slot,Math.random()<share ? other(slot.real,slot.glyph.textContent ?? '') : slot.real);
+        phase%=1; since=0;
+        // the symbols wipe in from the left, a few letters a step, and everything under them keeps changing
+        for (const group of groups) {
+          group.beat=0;
+          group.covered=Math.min(group.slots.length,group.covered+Math.max(1,Math.ceil(group.slots.length/8)));
+          churn(group.slots,0,group.covered);
+        }
       }
     } else if (groups.length) {
-      // settling: the real letters come back from the left while the rest keep turning over
+      // coming back: the real letters are typed in from the left behind an underscore that blinks
+      // on every other beat, while the symbols still to go keep changing
       since+=elapsed;
-      if (since>=34) {
-        since=0;
+      if (since>=beat) {
+        since=Math.min(since-beat,beat);
         let open=false;
         for (const group of groups) {
-          group.settled=Math.min(group.slots.length,group.settled+Math.max(1,Math.ceil(group.slots.length/10)));
-          group.slots.forEach((slot,index)=>show(slot,index<group.settled ? slot.real : slot.glyph.textContent===slot.real ? slot.real : other(slot.real,slot.glyph.textContent ?? '')));
-          if (group.settled<group.slots.length) open=true;
+          const {slots,covered}=group, pace=Math.max(1,Math.ceil(slots.length/10));
+          const back=Math.min(covered,Math.floor(group.beat/2)*pace);
+          for (let index=0; index<back; index++) show(slots[index],slots[index].real);
+          if (back<covered) {
+            show(slots[back],group.beat%2 ? symbol('_') : '_');
+            churn(slots,back+1,covered);
+            open=true;
+          }
+          group.beat++;
         }
         if (!open) rest();
       }
