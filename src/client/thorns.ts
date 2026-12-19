@@ -226,8 +226,20 @@ const tint=(rise:number)=>rise<0.56 ? 0 : rise<0.61 ? 0.07 : rise<0.66 ? 0.13 : 
 // numerals for the heights marked on the summits, three cells wide and five tall
 const digits=[0x7b6f,0x2c97,0x73e7,0x73cf,0x5bc9,0x79cf,0x79ef,0x7249,0x7bef,0x7bcf];
 
+// the drawing is a sundial. the light crosses the top of the page with the clock in the sidebar,
+// which keeps New York time: it comes up on the left at six, stands overhead at noon and goes down
+// on the right at six, and the moon makes the same trip overnight with less to give. the answer is
+// which way a shadow falls, in cells, and how dark it is; long shadows are low and pale
+type Light=[x:number,y:number,strength:number];
+const clock=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'numeric',hourCycle:'h23',timeZone:'America/New_York'});
+function daylight():Light {
+  const [hour,minute]=clock.formatToParts(new Date()).filter(part=>part.type==='hour' || part.type==='minute').map(part=>Number(part.value));
+  const time=hour+minute/60, angle=Math.PI*((time+18)%12)/12, reach=5/Math.max(0.38,Math.sin(angle));
+  return [Math.round(Math.cos(angle)*reach),Math.round(Math.sin(angle)*reach),(time>=6 && time<18 ? 0.6 : 0.4)*Math.min(1,7/reach)**0.5];
+}
+
 // calm says how far a spot is from the words, 0 to 1; under them the ink goes faint
-function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)=>number):Print {
+function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)=>number,[sunX,sunY,strength]:Light):Print {
   const cols=Math.ceil(width/pitch)+2*pad, rows=Math.ceil(height/pitch)+2*pad;
   const sheet=document.createElement('canvas'); sheet.width=cols; sheet.height=rows;
   pen=sheet.getContext('2d',{willReadFrequently:true})!;
@@ -292,16 +304,20 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
       for (let bit=0; bit<15; bit++) if (digits[+digit]>>14-bit&1) print(i+(bit/3|0)*cols+bit%3+6+place*4,130);
     });
   }
-  // then the tone: bodies of the thorns shaded toward one side, their shadows on the map, and the map's own tints
+  // then the tone: bodies of the thorns shaded on the side away from the light, their shadows on the
+  // map, and the map's own tints. a shadow is looked for at three spots back toward the light, so a
+  // long one stays joined to the thing that throws it
+  const long=Math.hypot(sunX,sunY), dark=Math.round(sunY*7/long)*cols+Math.round(sunX*7/long);
+  const back=[0.4,0.7,1].map(part=>Math.round(sunY*part)*cols+Math.round(sunX*part));
   for (let row=pad; row<rows-pad; row++) for (let col=pad; col<cols-pad; col++) {
     const i=row*cols+col;
     if (kept[i]) continue;
     const x=col-pad, y=row-pad;
     if ((x|y)&1 || near[i]<0.15) continue;
     const fade=ramp(0.15,1,near[i]);
-    if (tight[i]>=0.5) {if (tight[i-1]+tight[i+1]+tight[i-cols]+tight[i+cols]>3.99 && toned(x,y,(0.06+0.7*(1-loose[i+5*cols+5])**1.6)*fade)) print(i,120); continue;}
-    const cast=loose[i-5*cols-5]*0.6;
-    if (toned(x,y,Math.max(cast,tint(land[i]))*fade)) print(i,88);
+    if (tight[i]>=0.5) {if (tight[i-1]+tight[i+1]+tight[i-cols]+tight[i+cols]>3.99 && toned(x,y,(0.06+0.7*(1-loose[i+dark])**1.6)*fade)) print(i,120); continue;}
+    const cast=Math.max(loose[i-back[0]]*0.8,loose[i-back[1]]*0.9,loose[i-back[2]])*strength;
+    if (toned(x,y,Math.max(cast,tint(land[i]))*fade)) print(i,cast>0.08 ? 108 : 88);
   }
   // last the flower: every petal outlined where it lies over the one before or the open page, the
   // stamens whole, and a tone inside that deepens toward the heart
@@ -351,7 +367,7 @@ function mount():void {
   function print() {
     const width=canvas.clientWidth, height=canvas.clientHeight;
     if (!wide.matches || !width || !height) {canvas.width=glow.width=0; cells=new Int16Array(0); tone=new Uint8Array(0); blocks.clear(); lit.clear(); size=''; return;}
-    const fit=[width,height,devicePixelRatio].join();
+    const sun=daylight(), fit=[width,height,devicePixelRatio,sun].join();
     if (size===fit) return;
     size=fit;
     const column=main!.getBoundingClientRect(), navs=[...document.querySelectorAll('nav')].map(nav=>nav.getBoundingClientRect()).filter(nav=>nav.width);
@@ -363,7 +379,7 @@ function mount():void {
       for (const nav of navs) if (keep) keep*=ramp(16,64,Math.hypot(Math.max(nav.left-x,0,x-nav.right),Math.max(nav.top-y,0,y-nav.bottom)));
       return keep;
     };
-    const traced=trace(width,height,column.left,calm);
+    const traced=trace(width,height,column.left,calm,sun);
     cells=traced.cells; tone=traced.tone; red=traced.red;
     scale=Math.max(1,Math.min(3,Math.round(devicePixelRatio || 1))); dot=scale===1 ? 1 : scale===2 ? 3 : 4;
     canvas.width=glow.width=width*scale; canvas.height=glow.height=height*scale;
@@ -422,6 +438,9 @@ function mount():void {
   print();
   if (seen && !spreading && !still && Date.now()-seen>4000) canvas.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease'});
   addEventListener('resize',()=>{clearTimeout(timer); timer=window.setTimeout(print,160);});
+  // the shadows are checked against the clock once a minute, and printed again only when they have moved a cell
+  setInterval(()=>{if (!document.hidden) print();},60000);
+  document.addEventListener('visibilitychange',()=>{if (!document.hidden) print();});
   addEventListener('pointermove',wake,{passive:true});
   addEventListener('pagehide',()=>{try {sessionStorage.setItem(key,String(Date.now()));} catch {}});
 }

@@ -45,6 +45,33 @@ test('thorns cover a wide screen and go faint under the words',async({page},info
   expect((await ink()).margins).toBeGreaterThan(2000);
 });
 
+test('one flower is printed in red clear of the words, and the shadows move with the clock',async({page},info)=>{
+  test.skip(info.project.name!=='desktop','the drawing is only on wide screens');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const read=async time=>{
+    await page.clock.setFixedTime(new Date(time));
+    await page.goto('/');
+    await expect.poll(()=>page.evaluate(()=>document.querySelector('canvas.thorns')?.width ?? 0)).toBeGreaterThan(0);
+    return page.evaluate(()=>{
+      const canvas=document.querySelector('canvas.thorns'),scale=canvas.width/canvas.clientWidth,column=document.querySelector('main').getBoundingClientRect();
+      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      let red=0,over=0,grey=0;
+      for(let i=0;i<data.length;i+=4) {
+        if(!data[i+3]) continue;
+        const x=(i/4)%canvas.width/scale;
+        if(data[i]-data[i+1]>60) {red++;if(x<column.right) over++;}
+        else grey=(grey+i)%1000003;
+      }
+      return {red,over,grey};
+    });
+  };
+  const morning=await read('2026-06-01T07:00:00-04:00'),evening=await read('2026-06-01T17:00:00-04:00');
+  expect(morning.red).toBeGreaterThan(300);
+  expect(morning.over).toBe(0);
+  expect(evening.red).toBe(morning.red);
+  expect(evening.grey).not.toBe(morning.grey);
+});
+
 test('the dot picks up where the last page left it after a full page load',async({page})=>{
   await page.addInitScript(()=>{window.dots=[];const tick=()=>{const dot=document.querySelector('.nav-dot');if(dot && getComputedStyle(dot).visibility!=='hidden') {const box=dot.getBoundingClientRect();window.dots.push([box.left,box.top]);}requestAnimationFrame(tick);};requestAnimationFrame(tick);});
   await page.goto('/projects');
