@@ -196,9 +196,10 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
     near[i]=calm((col-pad)*pitch,(row-pad)*pitch);
     let ink=rim(tight,i,0.5) ? 1 : 0;
     if (!ink && tight[i]<0.5) {
-      // contour lines: every fourth is drawn whole, the ones between are dotted and stop short of the words
+      // contour lines: every fourth is drawn whole, the ones between are dotted and stop short of the words.
+      // they are printed well under the weight of the thorns, so the two never read as one tangle
       const here=band(i);
-      if (here>band(i-1) || here>band(i+1) || here>band(i-cols) || here>band(i+cols)) ink=here%4 ? ((col+row)&1 || near[i]<0.35 ? 0 : 0.6) : 0.8;
+      if (here>band(i-1) || here>band(i+1) || here>band(i-cols) || here>band(i+cols)) ink=here%4 ? ((col+row)&1 || near[i]<0.35 ? 0 : 0.34) : 0.46;
     }
     const weight=255*ink*(under+(1-under)*near[i]);
     if (weight>=12) {kept[i]=1; shade[i]=weight;}
@@ -231,9 +232,9 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
     for (let dy=-span; dy<=span && top; dy+=4) for (let dx=-span; dx<=span; dx+=4) if (land[i+dy*cols+dx]>peak || (land[i+dy*cols+dx]===peak && (dy<0 || (dy===0 && dx<0)))) {top=false; break;}
     if (!top) continue;
     for (let dy=-6; dy<=8; dy++) for (let dx=-6; dx<=20; dx++) if (kept[i+dy*cols+dx]!==2) kept[i+dy*cols+dx]=3;
-    for (let arm=-3; arm<=3; arm++) {print(i+arm,215); if (arm) print(i+arm*cols,215);}
+    for (let arm=-3; arm<=3; arm++) {print(i+arm,150); if (arm) print(i+arm*cols,150);}
     String(Math.round(peak*1000)).split('').forEach((digit,place)=>{
-      for (let bit=0; bit<15; bit++) if (digits[+digit]>>14-bit&1) print(i+(bit/3|0)*cols+bit%3+6+place*4,190);
+      for (let bit=0; bit<15; bit++) if (digits[+digit]>>14-bit&1) print(i+(bit/3|0)*cols+bit%3+6+place*4,130);
     });
   }
   // then the tone: bodies of the thorns shaded toward one side, their shadows on the map, and the map's own tints
@@ -243,9 +244,9 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
     const x=col-pad, y=row-pad;
     if ((x|y)&1 || near[i]<0.15) continue;
     const fade=ramp(0.15,1,near[i]);
-    if (tight[i]>=0.5) {if (tight[i-1]+tight[i+1]+tight[i-cols]+tight[i+cols]>3.99 && toned(x,y,(0.06+0.7*(1-loose[i+5*cols+5])**1.6)*fade)) print(i,130); continue;}
+    if (tight[i]>=0.5) {if (tight[i-1]+tight[i+1]+tight[i-cols]+tight[i+cols]>3.99 && toned(x,y,(0.06+0.7*(1-loose[i+5*cols+5])**1.6)*fade)) print(i,120); continue;}
     const cast=loose[i-5*cols-5]*0.6;
-    if (toned(x,y,Math.max(cast,tint(land[i]))*fade)) print(i,135);
+    if (toned(x,y,Math.max(cast,tint(land[i]))*fade)) print(i,88);
   }
   return {cells:Int16Array.from(cells),tone:Uint8Array.from(tone),when:Float32Array.from(when)};
 }
