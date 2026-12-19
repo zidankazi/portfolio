@@ -442,9 +442,14 @@ html.motion .ch {
 .slot > .sym {
   font-family: var(--mono);
   font-style: normal;
-  font-size: 0.7em;
+  font-size: 0.72em;
   letter-spacing: 0;
+  -webkit-text-stroke: 0.3px currentColor;
   transform: translateX(var(--x, 0));
+}
+/* the underscore the letters are typed in behind takes the red of the intro's plate */
+.slot > .caret {
+  color: #a32638;
 }
 .scr-show {
   user-select: none;
