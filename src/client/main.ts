@@ -9,15 +9,22 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
   const node = document.createElement(tag); if (className) node.className=className; node.textContent=text; return node;
 }
 
+// without scripts the email row is a plain mailto link. here it becomes a button that copies the
+// address instead, and says so; if copying is refused it still opens the mail app
 function mountCopy() {
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+  for (const button of document.querySelectorAll<HTMLElement>('[data-copy]')) {
     let timer=0;
-    button.addEventListener('click',async()=>{
+    const label='Copy email address, '+button.dataset.copy;
+    button.setAttribute('role','button'); button.setAttribute('aria-label',label);
+    const copy=async()=>{
       try {await navigator.clipboard.writeText(button.dataset.copy!);} catch {location.href='mailto:'+button.dataset.copy; return;}
       button.classList.add('copied'); button.setAttribute('aria-label','Copied');
       clearTimeout(timer);
-      timer=window.setTimeout(()=>{button.classList.remove('copied'); button.setAttribute('aria-label','Copy email address');},1600);
-    });
+      timer=window.setTimeout(()=>{button.classList.remove('copied'); button.setAttribute('aria-label',label);},1600);
+    };
+    button.addEventListener('click',event=>{event.preventDefault(); void copy();});
+    // a button answers to the space bar as well as enter
+    button.addEventListener('keydown',event=>{if (event.key===' ') {event.preventDefault(); void copy();}});
   }
 }
 

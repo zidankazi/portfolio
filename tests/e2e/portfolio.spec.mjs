@@ -106,7 +106,7 @@ test('the email address copies in place',async({page,context},info)=>{
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   await page.goto('/');
   const copy=page.locator('.copy');
-  await expect(copy).toHaveAccessibleName('Copy email address');
+  await expect(copy).toHaveAccessibleName('Copy email address, hi@zidankazi.com');
   await copy.click();
   await expect(copy).toHaveClass(/copied/);
   await expect(copy).toHaveAccessibleName('Copied');
@@ -226,7 +226,7 @@ test('the page and text profile work without JavaScript',async({browser,request,
   const context=await browser.newContext({javaScriptEnabled:false});const page=await context.newPage();
   await page.goto(baseURL+'/');
   await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
-  await expect(page.getByRole('link',{name:'Email',exact:true})).toHaveAttribute('href','mailto:hi@zidankazi.com');
+  await expect(page.getByRole('link',{name:'Email, hi@zidankazi.com',exact:true})).toHaveAttribute('href','mailto:hi@zidankazi.com');
   await page.goto(baseURL+'/projects');
   await expect(page.getByRole('link',{name:'Relic',exact:true})).toHaveAttribute('href','https://tryrelic.io');
   expect((await request.get('/projects/',{maxRedirects:0})).headers().location).toBe('/projects');
@@ -329,4 +329,29 @@ test('the names stay still on scroll for reduced motion',async({page})=>{
   await expect(page.locator('#clock')).toHaveText(/\d/);
   for(let i=0;i<8;i++) {await page.evaluate(()=>dispatchEvent(new WheelEvent('wheel',{deltaY:140})));await page.waitForTimeout(16);}
   await expect(page.locator('.slot')).toHaveCount(0);
+});
+
+test('each elsewhere row is one target across its full width, and says what it does',async({page},info)=>{
+  await page.goto('/');
+  const rows=page.locator('#elsewhere .item');
+  await expect(rows).toHaveCount(3);
+  for(const row of await rows.all()) {
+    await expect(row.locator('a, button')).toHaveCount(1);
+    const [item,target]=await Promise.all([row.boundingBox(),row.locator('.go').boundingBox()]);
+    expect(Math.round(target.width)).toBe(Math.round(item.width));
+  }
+  await expect(page.getByRole('link',{name:'GitHub, @zidankazi (opens in a new tab)'})).toHaveAttribute('href','https://github.com/zidankazi');
+  await expect(page.getByRole('link',{name:'Monkeytype, zidankazi (opens in a new tab)'})).toHaveAttribute('href','https://monkeytype.com/profile/zidankazi');
+  await expect(page.getByRole('button',{name:'Copy email address, hi@zidankazi.com'})).toBeVisible();
+  await expect(page.locator('#elsewhere .copy-text')).toHaveText('copy');
+  await expect(page.locator('#elsewhere .copy-mail')).toBeHidden();
+  if(info.project.name==='desktop') {
+    // pointing at the far end of a row, away from the words, still lights the whole row
+    const github=rows.first();
+    const box=await github.boundingBox();
+    await page.mouse.move(box.x+box.width-4,box.y+box.height/2);
+    await expect(github.locator('.end')).toHaveCSS('color','rgb(23, 23, 23)');
+    await expect(github.locator('.note')).toHaveCSS('color','rgb(23, 23, 23)');
+    await expect(rows.nth(1)).toHaveCSS('opacity','0.4');
+  }
 });
