@@ -794,6 +794,101 @@ html.enter :is(.title, .row, .rise, .post-head) {
   }
 }
 
+/* trial intros, chosen with ?reveal=. until the words are split they wait out of sight, and if
+   the script never gets there they show up on their own */
+html.enter[data-reveal]:not(.split) :is(.say, .fine) {
+  animation: hold 1ms 1500ms backwards;
+}
+html.enter.split[data-reveal] .say,
+html.enter[data-reveal] .fine .row {
+  animation: none;
+}
+@keyframes hold {
+  from {
+    opacity: 0;
+  }
+}
+/* print: each letter comes up the way the thorns are drawn, as dots on a 2px grid, then twice as many, then solid */
+html.enter.split:is([data-reveal='print'], [data-reveal='both']) .g:not(.whole) {
+  --dot: conic-gradient(from 0deg at 1px 1px, transparent 270deg, currentColor 0);
+  background: var(--dot) 0 0 / 2px 2px, var(--dot) 1px 1px / 2px 2px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: print 280ms steps(1, end) var(--d) backwards;
+}
+/* the name's letters sit on a line of no height, so they are given room for the dots to show in */
+html.enter.split[data-reveal='print'] .ch > .g {
+  padding-block: 0.7em;
+  margin-block: -0.7em;
+}
+@keyframes print {
+  0% {
+    -webkit-text-fill-color: transparent;
+    background-size: 0 0, 0 0;
+  }
+  1% {
+    -webkit-text-fill-color: transparent;
+    background-size: 2px 2px, 0 0;
+  }
+  36% {
+    -webkit-text-fill-color: transparent;
+    background-size: 2px 2px, 2px 2px;
+  }
+  70%,
+  to {
+    -webkit-text-fill-color: currentColor;
+    background-size: 2px 2px, 2px 2px;
+  }
+}
+/* register: a red plate lands first and out of place, the black lands over it, and the two are pulled square */
+html.enter.split[data-reveal='register'] .g:not(.whole),
+html.enter.split[data-reveal='both'] .ch > .g {
+  background: none;
+  animation: register 320ms steps(1, end) var(--d) backwards;
+}
+@keyframes register {
+  0% {
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+  }
+  1% {
+    -webkit-text-fill-color: transparent;
+    text-shadow: -0.11em 0.05em 0 rgb(163 38 56 / 0.85);
+  }
+  30% {
+    -webkit-text-fill-color: currentColor;
+    text-shadow: 0.06em -0.03em 0 rgb(163 38 56 / 0.85);
+  }
+  58% {
+    -webkit-text-fill-color: currentColor;
+    text-shadow: 0.022em 0 0 rgb(163 38 56 / 0.85);
+  }
+  82%,
+  to {
+    -webkit-text-fill-color: currentColor;
+    text-shadow: none;
+  }
+}
+/* pictures and the metal words can't be dotted or doubled, so they come up in the same three steps */
+html.enter.split[data-reveal] .g.whole {
+  animation: develop 280ms steps(1, end) var(--d) backwards;
+}
+@keyframes develop {
+  0% {
+    opacity: 0;
+  }
+  1% {
+    opacity: 0.25;
+  }
+  36% {
+    opacity: 0.5;
+  }
+  70%,
+  to {
+    opacity: 1;
+  }
+}
+
 @media (max-width: 640px) {
   .row {
     grid-template-columns: 1fr;
