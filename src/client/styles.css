@@ -427,6 +427,30 @@ html.motion .ch {
   }
 }
 
+/* while the page is scrolled the serif names scramble (scramble.ts). each letter sits in a slot
+   as wide as the letter it belongs to, and the stand-in is centred over it however wide it is */
+.slot {
+  display: inline-block;
+  text-align: center;
+  white-space: pre;
+}
+.slot > span {
+  display: inline-block;
+  margin-inline: -1em;
+}
+.scr-show {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* logos ride along with their words; on hover the words take the game's color */
 .logo-word {
   white-space: nowrap;

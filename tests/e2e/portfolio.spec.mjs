@@ -289,3 +289,36 @@ test('the words still show up if the script that splits them never loads',async(
   await expect.poll(()=>page.locator('.say').evaluate(say=>getComputedStyle(say).opacity),{timeout:4000}).toBe('1');
   await expect(page.locator('.fine')).toBeVisible();
 });
+
+test('scrolling scrambles the serif names in place, harder when faster, and they settle back',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/landed/);
+  const boxes=()=>page.evaluate(()=>[...document.querySelectorAll('.say, .say h1, .say a, .say .nm')].map(node=>{const box=node.getBoundingClientRect();return [box.left,box.top,box.width,box.height].map(value=>Math.round(value*10)/10);}));
+  const changed=()=>page.evaluate(()=>{const slots=[...document.querySelectorAll('.say a .slot > span, .say .nm .slot > span')], real=[...document.querySelectorAll('.say a .sr, .say .nm .sr')].map(node=>node.textContent).join('').replace(/\s/g,'');return slots.filter((slot,index)=>slot.textContent!==real[index]).length/slots.length;});
+  const wheel=async(delta,times)=>{for(let i=0;i<times;i++) {await page.evaluate(by=>dispatchEvent(new WheelEvent('wheel',{deltaY:by})),delta);await page.waitForTimeout(16);}};
+  const still=await boxes(), words=await page.locator('.say').innerText();
+  await wheel(5,24);
+  await expect(page.locator('.say .slot').first()).toBeAttached();
+  const slow=await changed();
+  await wheel(140,14);
+  const fast=await changed();
+  expect(fast).toBeGreaterThan(0.6);
+  expect(fast).toBeGreaterThan(slow);
+  // nothing around the names moves, and readers still get the real words
+  expect(await boxes()).toEqual(still);
+  await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
+  await expect(page.getByRole('link',{name:'Stevens Institute of Technology'})).toBeVisible();
+  await expect(page.locator('.slot')).toHaveCount(0);
+  expect(await page.locator('.say').innerText()).toBe(words);
+  expect(await boxes()).toEqual(still);
+  expect(errors).toEqual([]);
+});
+
+test('the names stay still on scroll for reduced motion',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  await expect(page.locator('#clock')).toHaveText(/\d/);
+  for(let i=0;i<8;i++) {await page.evaluate(()=>dispatchEvent(new WheelEvent('wheel',{deltaY:140})));await page.waitForTimeout(16);}
+  await expect(page.locator('.slot')).toHaveCount(0);
+});
