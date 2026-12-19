@@ -3,7 +3,7 @@
 // every page on the domain shows it, /inkling included, so it is served on its own at
 // /shared/thorns.js and loaded as a deferred script
 type Spot=[x:number,y:number,turn:number,along:number];
-type Print={cells:Int16Array;tone:Uint8Array;when:Float32Array};
+type Print={cells:Int16Array;tone:Uint8Array;when:Float32Array;red:Uint8Array};
 
 // levels is how many contour lines the map is cut into; under is how much ink survives beneath
 // the words, which a page can set on the script tag: data-under="0" keeps it to the margins
@@ -68,7 +68,7 @@ function needles(x:number,y:number,turn:number,count:number,spread:number,short:
   }
 }
 // a cane: a long stem that narrows to a point, thorns down both sides at an even pace
-function vine(x:number,y:number,turn:number,length:number,size:number,bend=0):void {
+function vine(x:number,y:number,turn:number,length:number,size:number,bend=0):Spot[] {
   const stem=walk(x,y,turn,length,bend,0,0.003), width=(along:number)=>0.2*(1-along)+0.8*(1-along)**0.5;
   strip(stem,size,width,0.05);
   let along=pick(0.03,0.07), side=random()<0.5 ? 1 : -1;
@@ -78,6 +78,7 @@ function vine(x:number,y:number,turn:number,length:number,size:number,bend=0):vo
     thorn(px,py,heading+side*pick(52,70)*deg,girth*pick(2.3,3.1),girth*0.95,side);
     side=-side; along+=girth*pick(1.9,2.7)/length;
   }
+  return stem;
 }
 // a caltrop: spikes of two lengths around a small heart, cut as one shape
 function star(x:number,y:number,points:number,inner:number,outer:number):void {
@@ -105,13 +106,14 @@ function wire(x:number,y:number,toX:number,toY:number):void {
   }
 }
 // one heavy cane rises in each margin, with a fan of needles in the corner across from it. caltrops,
-// glints and two strands of wire sit in the space between; nothing is mirrored and little overlaps
-function grow(width:number,height:number,gutter:number):void {
+// glints and two strands of wire sit in the space between; nothing is mirrored and little overlaps.
+// the answer is where the flower on the right cane goes, and how big it is
+function grow(width:number,height:number,gutter:number):[x:number,y:number,turn:number,size:number] {
   const unit=Math.max(0.6,Math.min(1.35,gutter/420)), right=width-gutter;
-  vine(width-gutter*0.1,height+70,-100*deg,height*0.8,66*unit,-0.0005);
+  const cane=vine(width-gutter*0.1,height+70,-100*deg,height*0.8,66*unit,-0.0005);
   needles(width+40,-50,133*deg,5,0.85,170*unit,330*unit,22*unit);
   star(right+gutter*0.27,height*0.8,7,13*unit,62*unit);
-  glint(right+gutter*0.2,height*0.37,42*unit); glint(width-gutter*0.15,height*0.53,22*unit); glint(right+gutter*0.13,height*0.6,13*unit);
+  glint(width-gutter*0.15,height*0.53,22*unit); glint(right+gutter*0.13,height*0.6,13*unit);
   wire(width+40,height*0.44,width*0.5,-40);
 
   vine(gutter*0.8,height+60,-118*deg,height*0.72,52*unit,0.0004);
@@ -119,6 +121,54 @@ function grow(width:number,height:number,gutter:number):void {
   star(gutter*0.2,height*0.76,6,11*unit,52*unit);
   glint(gutter*0.62,height*0.5,36*unit); glint(gutter*0.5,height*0.31,18*unit); glint(gutter*0.12,height*0.52,13*unit);
   wire(-40,height*0.58,width*0.62,height+40);
+  // it opens as near the tip of the cane as it can without leaning over the words
+  const size=54*unit;
+  let spot=cane.length-1;
+  while (spot && cane[spot][0]<right+size+22) spot--;
+  const [x,y,turn]=cane[spot];
+  return [x,y,turn,size];
+}
+
+// the one flower in the thicket: a wild rose at the end of the right cane, the only thing printed
+// in colour. each of its five petals is cut on its own, later ones lying over earlier ones, so the
+// lines between them survive; the answer says which piece owns each cell, 0 for none.
+// 1 to 5 are the petals, 6 the heart, 7 the stamens inside it
+function bloom(cols:number,rows:number,x:number,y:number,turn:number,size:number):Uint8Array {
+  const owner=new Uint8Array(cols*rows), reach=Math.ceil(size*1.2/pitch)+2, span=2*reach+1;
+  const left=Math.round(x/pitch)+pad-reach, top=Math.round(y/pitch)+pad-reach;
+  const sheet=document.createElement('canvas'); sheet.width=sheet.height=span;
+  const cut=sheet.getContext('2d',{willReadFrequently:true})!;
+  const claim=(piece:number)=>{
+    const alpha=cut.getImageData(0,0,span,span).data;
+    for (let row=0; row<span; row++) for (let col=0; col<span; col++) {
+      if (alpha[(row*span+col)*4+3]<128 || top+row<1 || top+row>=rows-1 || left+col<1 || left+col>=cols-1) continue;
+      owner[(top+row)*cols+left+col]=piece;
+    }
+  };
+  // the flower is turned a little away, so it is drawn squashed along its stem
+  const place=(spin:number)=>{
+    cut.setTransform(1,0,0,1,0,0); cut.clearRect(0,0,span,span);
+    cut.translate(pad-left,pad-top); cut.scale(1/pitch,1/pitch); cut.translate(x,y); cut.rotate(turn); cut.scale(0.84,1); cut.rotate(spin);
+  };
+  for (let petal=0; petal<5; petal++) {
+    // a heart with its point at the middle of the flower: wide enough to lap its neighbours near
+    // the base, narrow enough that each one shows as its own lobe at the rim
+    const long=size*(0.93+0.14*hash(petal,91)), wide=0.92+0.16*hash(petal,57);
+    place((petal*72+26+10*(hash(petal,13)-0.5))*deg);
+    cut.beginPath(); cut.moveTo(0,0);
+    cut.bezierCurveTo(long*0.25,-long*0.44*wide,long*0.74,-long*0.66*wide,long,-long*0.24);
+    cut.quadraticCurveTo(long*1.06,-long*0.06,long*0.9,0);
+    cut.quadraticCurveTo(long*1.06,long*0.06,long,long*0.24);
+    cut.bezierCurveTo(long*0.74,long*0.66*wide,long*0.25,long*0.44*wide,0,0);
+    cut.fill(); claim(petal+1);
+  }
+  place(0); cut.beginPath(); cut.arc(0,0,size*0.21,0,Math.PI*2); cut.fill(); claim(6);
+  for (let n=0; n<6; n++) {
+    const angle=(n+hash(n,5)*0.4)/5*Math.PI*2, far=n<5 ? size*0.11 : 0;
+    const px=x+Math.cos(turn)*Math.cos(angle)*far*0.84-Math.sin(turn)*Math.sin(angle)*far, py=y+Math.sin(turn)*Math.cos(angle)*far*0.84+Math.cos(turn)*Math.sin(angle)*far;
+    owner[(Math.round(py/pitch)+pad)*cols+Math.round(px/pitch)+pad]=7;
+  }
+  return owner;
 }
 
 function blur(source:Float32Array,cols:number,rows:number,reach:number):Float32Array {
@@ -182,9 +232,11 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
   const sheet=document.createElement('canvas'); sheet.width=cols; sheet.height=rows;
   pen=sheet.getContext('2d',{willReadFrequently:true})!;
   pen.translate(pad,pad); pen.scale(1/pitch,1/pitch);
-  seed=20261216; grow(width,height,gutter);
+  seed=20261216;
+  const [tipX,tipY,heading,spread]=grow(width,height,gutter), flower=bloom(cols,rows,tipX,tipY,heading,spread);
+  // the flower counts as solid too, so it throws a shadow like everything else
   const pixels=pen.getImageData(0,0,cols,rows).data, solid=new Float32Array(cols*rows);
-  for (let i=0; i<solid.length; i++) solid[i]=pixels[i*4+3]/255;
+  for (let i=0; i<solid.length; i++) solid[i]=flower[i] ? 1 : pixels[i*4+3]/255;
   // a tight copy for the outline, and a loose one for the shading and the shadow
   const tight=blur(solid,cols,rows,1), loose=blur(blur(solid,cols,rows,4),cols,rows,3);
   const rim=(field:Float32Array,i:number,level:number)=>field[i]>=level && (field[i-1]<level || field[i+1]<level || field[i-cols]<level || field[i+cols]<level);
@@ -194,6 +246,8 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
   for (let row=pad; row<rows-pad; row++) for (let col=pad; col<cols-pad; col++) {
     const i=row*cols+col;
     near[i]=calm((col-pad)*pitch,(row-pad)*pitch);
+    // the flower is printed on its own further down, and nothing grey may touch it
+    if (flower[i] || flower[i-1] || flower[i+1] || flower[i-cols] || flower[i+cols]) {kept[i]=3; continue;}
     let ink=rim(tight,i,0.5) ? 1 : 0;
     if (!ink && tight[i]<0.5) {
       // contour lines: every fourth is drawn whole, the ones between are dotted and stop short of the words.
@@ -204,11 +258,12 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
     const weight=255*ink*(under+(1-under)*near[i]);
     if (weight>=12) {kept[i]=1; shade[i]=weight;}
   }
-  const cells:number[]=[], tone:number[]=[], when:number[]=[], far=Math.hypot(width,height)*0.62;
-  const print=(i:number,weight?:number)=>{
+  const cells:number[]=[], tone:number[]=[], when:number[]=[], red:number[]=[], far=Math.hypot(width,height)*0.62;
+  // the flower is the last thing to arrive when the ink spreads in
+  const print=(i:number,weight?:number,rose=false)=>{
     const col=i%cols, row=(i-col)/cols, x=(col-pad)*pitch, y=(row-pad)*pitch;
-    cells.push(col-pad,row-pad); tone.push(weight ?? shade[i]);
-    when.push(Math.min(Math.hypot(width-x,height-y),Math.hypot(x,y)*1.3)/far+hash(col,row+31)*0.14);
+    cells.push(col-pad,row-pad); tone.push(weight ?? shade[i]); red.push(rose ? 1 : 0);
+    when.push(rose ? 2+hash(col,row+31) : Math.min(Math.hypot(width-x,height-y),Math.hypot(x,y)*1.3)/far+hash(col,row+31)*0.14);
   };
   // stray specks read as dirt on a white page: only lines of a dozen dots or more stay.
   // dotted lines are joined across their gaps for the count
@@ -248,7 +303,18 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
     const cast=loose[i-5*cols-5]*0.6;
     if (toned(x,y,Math.max(cast,tint(land[i]))*fade)) print(i,88);
   }
-  return {cells:Int16Array.from(cells),tone:Uint8Array.from(tone),when:Float32Array.from(when)};
+  // last the flower: every petal outlined where it lies over the one before or the open page, the
+  // stamens whole, and a tone inside that deepens toward the heart
+  // it is inked evenly, as faint or as full as the page allows at its middle, so it never fades on one side
+  const middle=(Math.round(tipY/pitch)+pad)*cols+Math.round(tipX/pitch)+pad, weight=under+(1-under)*(near[middle] || 0);
+  for (let row=pad; row<rows-pad; row++) for (let col=pad; col<cols-pad; col++) {
+    const i=row*cols+col, piece=flower[i];
+    if (!piece) continue;
+    if (piece===7 || flower[i-1]<piece || flower[i+1]<piece || flower[i-cols]<piece || flower[i+cols]<piece) {print(i,255*weight,true); continue;}
+    const out=Math.hypot((col-pad)*pitch-tipX,(row-pad)*pitch-tipY)/spread;
+    if (piece<6 && toned(col-pad,row-pad,0.04+0.6*Math.max(0,1-out)**1.7)) print(i,190*weight,true);
+  }
+  return {cells:Int16Array.from(cells),tone:Uint8Array.from(tone),when:Float32Array.from(when),red:Uint8Array.from(red)};
 }
 
 function mount():void {
@@ -264,7 +330,7 @@ function mount():void {
   const wide=matchMedia('(min-width: 901px)'), mouse=matchMedia('(hover: hover) and (pointer: fine)');
   const block=24, reach=110;
   const blocks=new Map<number,number[]>(), lit=new Map<number,number>();
-  let cells:Int16Array=new Int16Array(0), tone:Uint8Array=new Uint8Array(0), size='', timer=0, scale=1, dot=1, frame=0, last=0, printing=0;
+  let cells:Int16Array=new Int16Array(0), tone:Uint8Array=new Uint8Array(0), red:Uint8Array=new Uint8Array(0), size='', timer=0, scale=1, dot=1, frame=0, last=0, printing=0;
   // a first visit spreads the ink in. coming from another page on the domain a moment ago it is
   // simply there, as if it never left, and the old page writes down when it went for that
   let seen=0;
@@ -274,7 +340,13 @@ function mount():void {
   let first=(root.classList.contains('js') ? root.classList.contains('enter') : !seen) && !still;
   const spreading=first;
 
-  const stamp=(sheet:CanvasRenderingContext2D,i:number,level=1)=>{sheet.globalAlpha=level*tone[i/2]/255; sheet.fillRect(cells[i]*pitch*scale,cells[i+1]*pitch*scale,dot,dot);};
+  // each sheet has two inks, grey and the flower's red, and only changes pots when it has to
+  const inks=new Map<CanvasRenderingContext2D,string[]>(), loaded=new Map<CanvasRenderingContext2D,number>();
+  const stamp=(sheet:CanvasRenderingContext2D,i:number,level=1)=>{
+    const ink=red[i/2];
+    if (loaded.get(sheet)!==ink) {sheet.fillStyle=inks.get(sheet)![ink]; loaded.set(sheet,ink);}
+    sheet.globalAlpha=level*tone[i/2]/255; sheet.fillRect(cells[i]*pitch*scale,cells[i+1]*pitch*scale,dot,dot);
+  };
 
   function print() {
     const width=canvas.clientWidth, height=canvas.clientHeight;
@@ -292,10 +364,13 @@ function mount():void {
       return keep;
     };
     const traced=trace(width,height,column.left,calm);
-    cells=traced.cells; tone=traced.tone;
+    cells=traced.cells; tone=traced.tone; red=traced.red;
     scale=Math.max(1,Math.min(3,Math.round(devicePixelRatio || 1))); dot=scale===1 ? 1 : scale===2 ? 3 : 4;
     canvas.width=glow.width=width*scale; canvas.height=glow.height=height*scale;
-    context!.fillStyle=getComputedStyle(canvas).color; light!.fillStyle=getComputedStyle(glow).color;
+    for (const [sheet,element] of [[context!,canvas],[light!,glow]] as const) {
+      const style=getComputedStyle(element);
+      inks.set(sheet,[style.color,style.getPropertyValue('--rose').trim() || style.color]); loaded.delete(sheet);
+    }
     blocks.clear(); lit.clear();
     for (let i=0; i<cells.length; i+=2) {
       const key=Math.floor(cells[i+1]*pitch/block)*4096+Math.floor(cells[i]*pitch/block);
