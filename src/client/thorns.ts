@@ -235,7 +235,7 @@ const clock=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'numeric',hou
 function daylight():Light {
   const [hour,minute]=clock.formatToParts(new Date()).filter(part=>part.type==='hour' || part.type==='minute').map(part=>Number(part.value));
   const time=hour+minute/60, angle=Math.PI*((time+18)%12)/12, reach=5/Math.max(0.38,Math.sin(angle));
-  return [Math.round(Math.cos(angle)*reach),Math.round(Math.sin(angle)*reach),(time>=6 && time<18 ? 0.6 : 0.4)*Math.min(1,7/reach)**0.5];
+  return [Math.round(Math.cos(angle)*reach),Math.round(Math.sin(angle)*reach),(time>=6 && time<18 ? 0.95 : 0.65)*Math.min(1,7/reach)**0.5];
 }
 
 // calm says how far a spot is from the words, 0 to 1; under them the ink goes faint
@@ -317,7 +317,7 @@ function trace(width:number,height:number,gutter:number,calm:(x:number,y:number)
     const fade=ramp(0.15,1,near[i]);
     if (tight[i]>=0.5) {if (tight[i-1]+tight[i+1]+tight[i-cols]+tight[i+cols]>3.99 && toned(x,y,(0.06+0.7*(1-loose[i+dark])**1.6)*fade)) print(i,120); continue;}
     const cast=Math.max(loose[i-back[0]]*0.8,loose[i-back[1]]*0.9,loose[i-back[2]])*strength;
-    if (toned(x,y,Math.max(cast,tint(land[i]))*fade)) print(i,cast>0.08 ? 108 : 88);
+    if (toned(x,y,Math.max(cast,tint(land[i]))*fade)) print(i,cast>0.08 ? 138 : 88);
   }
   // last the flower: every petal outlined where it lies over the one before or the open page, the
   // stamens whole, and a tone inside that deepens toward the heart
