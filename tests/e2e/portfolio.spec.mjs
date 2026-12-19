@@ -245,45 +245,46 @@ test('the page and text profile work without JavaScript',async({browser,request,
   await context.close();
 });
 
-for(const mode of ['print','register','both']) {
-  test(`?reveal=${mode} brings the words in piece by piece, then leaves the page as it was sent`,async({page})=>{
-    const errors=[];page.on('pageerror',error=>errors.push(error.message));
-    await page.goto('/');
-    const plain=await page.locator('main').evaluate(main=>[main.innerText,main.querySelectorAll('*').length]);
-    await page.goto('/?reveal='+mode);
-    await expect(page.locator('html')).toHaveClass(/split/);
-    expect(await page.locator('.say .g').count()).toBeGreaterThan(200);
-    await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
-    await expect(page.locator('html')).toHaveClass(/landed/);
-    await expect(page.locator('.g')).toHaveCount(0);
-    expect(await page.locator('main').evaluate(main=>[main.innerText,main.querySelectorAll('*').length])).toEqual(plain);
-    expect(await page.locator('.say').evaluate(say=>getComputedStyle(say).opacity)).toBe('1');
-    // moving to another page and back does not play it again
-    await page.getByRole('link',{name:'Projects',exact:true}).click();
-    await expect(page.getByRole('heading',{level:1,name:'Projects'})).toBeVisible();
-    await page.getByRole('link',{name:'About',exact:true}).click();
-    await expect(page.locator('.say')).toBeVisible();
-    await expect(page.locator('.g')).toHaveCount(0);
-    expect(errors).toEqual([]);
-  });
-}
-
-test('the trial intro stays off without the parameter, with an unknown one, and for reduced motion',async({page})=>{
-  for(const path of ['/','/?reveal=nonsense']) {
-    await page.goto(path);
-    await expect(page.locator('.say')).toBeVisible();
-    expect(await page.locator('html').getAttribute('data-reveal')).toBeNull();
-    await expect(page.locator('.g')).toHaveCount(0);
-  }
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/?reveal=both');
-  expect(await page.locator('html').getAttribute('data-reveal')).toBeNull();
+test('on a first visit the words are printed in piece by piece, then the page is left as it was sent',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/split/);
+  expect(await page.locator('.say .g').count()).toBeGreaterThan(200);
+  expect(await page.locator('h1 .g').first().evaluate(letter=>getComputedStyle(letter).animationName)).toBe('ink, plate');
+  expect(await page.locator('.say > .g').first().evaluate(letter=>getComputedStyle(letter).animationName)).toBe('print');
+  await expect(page.getByRole('heading',{level:1})).toHaveAccessibleName('Zidan Kazi');
+  await expect(page.locator('html')).toHaveClass(/landed/);
   await expect(page.locator('.g')).toHaveCount(0);
+  expect(await page.locator('.say').evaluate(say=>getComputedStyle(say).opacity)).toBe('1');
+  // the name stays where it landed instead of coming in a second time
+  expect(await page.locator('h1 .ch > span').first().evaluate(letter=>getComputedStyle(letter).animationName)).toBe('none');
+  const printed=await page.locator('main').evaluate(main=>[main.innerText,main.querySelectorAll('*').length]);
+  // moving to another page and back does not play it again, and neither does a reload
+  await page.getByRole('link',{name:'Projects',exact:true}).click();
+  await expect(page.getByRole('heading',{level:1,name:'Projects'})).toBeVisible();
+  await page.getByRole('link',{name:'About',exact:true}).click();
+  await expect(page.locator('.say')).toBeVisible();
+  await expect(page.locator('.g')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#clock')).toHaveText(/\d/);
+  await expect(page.locator('html')).not.toHaveClass(/enter|split/);
+  await expect(page.locator('.g')).toHaveCount(0);
+  expect(await page.locator('main').evaluate(main=>[main.innerText,main.querySelectorAll('*').length])).toEqual(printed);
+  expect(errors).toEqual([]);
+});
+
+test('the intro stays off for reduced motion',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  await expect(page.locator('#clock')).toHaveText(/\d/);
+  await expect(page.locator('html')).not.toHaveClass(/enter|split/);
+  await expect(page.locator('.g')).toHaveCount(0);
+  expect(await page.locator('.say').evaluate(say=>getComputedStyle(say).opacity)).toBe('1');
 });
 
 test('the words still show up if the script that splits them never loads',async({page})=>{
   await page.route('**/assets/site-*.js',route=>route.abort());
-  await page.goto('/?reveal=print');
+  await page.goto('/');
   await expect(page.locator('html')).not.toHaveClass(/split/);
   await expect.poll(()=>page.locator('.say').evaluate(say=>getComputedStyle(say).opacity),{timeout:4000}).toBe('1');
   await expect(page.locator('.fine')).toBeVisible();

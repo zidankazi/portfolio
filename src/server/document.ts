@@ -81,7 +81,7 @@ function section(index:number,label:string,body:string,id=label.toLowerCase()):s
   return `<section class="row" id="${id}" style="--i:${index}" aria-labelledby="${id}-label"><h2 id="${id}-label">${label}</h2><div class="cell">${body}</div></section>`;
 }
 
-// each letter floats on its own beat; screen readers get the plain name
+// each letter of the name is its own element, to land and then float on its own beat; screen readers get the plain name
 function wave(name:string):string {
   let n=0;
   return `<span aria-hidden="true">${name.split(' ').map(word=>`<span class="word">${[...word].map(char=>`<span class="ch" style="--c:${n++}"><span>${char}</span></span>`).join('')}</span>`).join(' ')}</span>`;
@@ -100,7 +100,7 @@ function named(role:Role):string {
 function home():string {
   const [now,before]=work;
   const roles=work.map(role=>`<li class="item"><span class="name">${text(role.name)}<span class="note">, ${text(role.title)}</span></span><span class="end">${text(role.when)}</span></li>`).join('');
-  return `<div class="say rise" style="--i:0">I’m <h1 tabindex="-1" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>, a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m building ${named(now)}, ${text(now.note)}. Before that I interned at ${named(before)}, working on ${text(before.note)}.</div>
+  return `<div class="say">I’m <h1 tabindex="-1" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>, a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m building ${named(now)}, ${text(now.note)}. Before that I interned at ${named(before)}, working on ${text(before.note)}.</div>
 <div class="fine">
 ${section(1,'Work',`<ul class="list roles">${roles}</ul>`)}
 ${section(2,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, ${link('https://github.com/zidankazi','@zidankazi','handle')}</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, ${link('https://monkeytype.com/profile/zidankazi','zidankazi','handle')}</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Copied</span></button></span></span></li></ul>`)}
@@ -132,8 +132,7 @@ const pages=[['/','About'],['/writing','Writing'],['/projects','Projects']] as c
 const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Newsreader:ital,opsz,wght@1,6..72,200..800&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
 
 // the intro animation plays once per visit; moving between pages crossfades instead
-// ?reveal=print, register or both tries out a different intro, and plays it on every load
-const boot=`<script>(()=>{const h=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');const r=new URLSearchParams(location.search).get('reveal');if(['print','register','both'].includes(r)){h.dataset.reveal=r;h.classList.add('enter');return}try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;
+const boot=`<script>(()=>{const h=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;
 
 function shell(path:string,title:string,description:string,body:string,script:string,stylesheet:string):string {
   const canonical=siteUrl+path.slice(1);
