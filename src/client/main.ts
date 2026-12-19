@@ -10,11 +10,13 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
 }
 
 // without scripts the email row is a plain mailto link. here it becomes a button that copies the
-// address instead, and says so; if copying is refused it still opens the mail app
+// address instead. the link's address is taken off it, so the browser doesn't promise a mail app
+// in the corner of the window while the row says it copies; if copying is refused it still opens one
 function mountCopy() {
   for (const button of document.querySelectorAll<HTMLElement>('[data-copy]')) {
     let timer=0;
     const label='Copy email address, '+button.dataset.copy;
+    button.removeAttribute('href'); button.tabIndex=0;
     button.setAttribute('role','button'); button.setAttribute('aria-label',label);
     const copy=async()=>{
       try {await navigator.clipboard.writeText(button.dataset.copy!);} catch {location.href='mailto:'+button.dataset.copy; return;}
@@ -23,8 +25,8 @@ function mountCopy() {
       timer=window.setTimeout(()=>{button.classList.remove('copied'); button.setAttribute('aria-label',label);},1600);
     };
     button.addEventListener('click',event=>{event.preventDefault(); void copy();});
-    // a button answers to the space bar as well as enter
-    button.addEventListener('keydown',event=>{if (event.key===' ') {event.preventDefault(); void copy();}});
+    // a button answers to enter and to the space bar
+    button.addEventListener('keydown',event=>{if (event.key===' ' || event.key==='Enter') {event.preventDefault(); void copy();}});
   }
 }
 
