@@ -1,20 +1,20 @@
-// the serif names in the opening sentence scramble into symbols while the page is being scrolled,
-// and the scroll plays it like a film: symbols wipe across each name from the left, churn, and
-// then the real letters are typed back in behind a blinking underscore. every step of that is
-// one short stretch of scrolling, so it runs exactly as fast as the scroll does, and scrolling on
-// plays it again. if the scroll stops partway, the names finish coming back on their own. each
-// letter keeps the exact width it had, so nothing around the names moves, and at rest the page
-// is put back exactly as it was
+// the serif names in the opening sentence scramble into symbols while the page is being scrolled.
+// symbols wipe across each name from the left and then keep changing, one change for every short
+// stretch of scrolling, so they turn over exactly as fast as the scroll. the moment the scroll
+// lets up, the real letters are typed back in from the left behind a blinking underscore, once.
+// a trackpad keeps coasting long after the fingers have lifted, so "lets up" means slowing well
+// below the recent top speed, and only a fresh push scrambles the names again. each letter keeps
+// the exact width it had, so nothing around the names moves, and at rest the page is put back
+// exactly as it was
 
 type Slot={glyph:HTMLElement;real:string};
 type Group={slots:Slot[];covered:number};
 
-// one step for every this many pixels scrolled, the speed under which the names finish on their
-// own, and how long each step lasts when they do
-const stride=14, idle=80, beat=22;
-// a run through, in steps: the symbols have wiped across by `wiped`, they churn until `churned`,
-// the letters are typed back by `typed`, and the names are left readable until `held`
-const wiped=10, churned=18, typed=40, held=48;
+// one change of symbols for every `stride` pixels scrolled, and the wipe takes `wiped` of them.
+// scrambling starts above `start` px/s. it gives way once the speed is under `floor`, or under
+// `ease` of the recent top speed, and then a letter comes back every two beats of `beat` ms.
+// while coasting, only a speed `push` times what it has been counts as scrolling again
+const stride=14, wiped=10, start=160, floor=110, ease=0.72, beat=18, push=1.6;
 const symbols='_!X$0-+*#';
 function symbol(avoid=''):string {
   let next=avoid;
@@ -40,7 +40,8 @@ export function mountScramble(signal:AbortSignal):void {
   const ready=()=>!root.classList.contains('enter') || root.classList.contains('landed');
 
   let groups:Group[]=[], undo:(()=>void)[]=[];
-  let wheel=0, moved=0, level=scrollY, speed=0, phase=0, since=0, last=0, frame=0, step=0;
+  // turn counts the beats of coming back, and is -1 when the names are not on their way back
+  let wheel=0, moved=0, level=scrollY, speed=0, peak=0, coast=0, phase=0, since=0, last=0, frame=0, step=0, turn=-1;
 
   function engage() {
     // measure everything first, then change the page once
@@ -120,27 +121,29 @@ export function mountScramble(signal:AbortSignal):void {
     }
   };
 
-  // one frame of the run
-  function draw(at:number) {
+  // scrambling: the symbols reach further across with each step until they cover the name, and all of them change
+  function scramble(at:number) {
     for (const group of groups) {
-      const {slots}=group, count=slots.length;
-      if (at<churned) {
-        group.covered=Math.min(count,Math.ceil(count*(at+1)/wiped));
-        churn(slots,0,group.covered);
-        for (let index=group.covered; index<count; index++) show(slots[index],slots[index].real);
-      } else if (at<typed) {
-        // the underscore sits where the next letter will land, and blinks on every other step
-        const turn=at-churned, back=Math.min(group.covered,Math.floor(turn/2)*Math.ceil(count/((typed-churned)/2)));
-        for (let index=0; index<back; index++) show(slots[index],slots[index].real);
-        if (back<group.covered) {
-          show(slots[back],turn%2 ? symbol('_') : '_',true);
-          churn(slots,back+1,group.covered);
-        }
-      } else {
-        group.covered=0;
-        for (const slot of slots) show(slot,slot.real);
+      const {slots}=group;
+      group.covered=Math.min(slots.length,Math.ceil(slots.length*(at+1)/wiped));
+      churn(slots,0,group.covered);
+      for (let index=group.covered; index<slots.length; index++) show(slots[index],slots[index].real);
+    }
+  }
+  // coming back: the underscore sits where the next letter will land and blinks on every other
+  // beat, while the symbols still to go keep changing. says whether anything is still to come
+  function back(at:number):boolean {
+    let open=false;
+    for (const {slots,covered} of groups) {
+      const done=Math.min(covered,Math.floor(at/2)*Math.ceil(slots.length/10));
+      for (let index=0; index<done; index++) show(slots[index],slots[index].real);
+      if (done<covered) {
+        show(slots[done],at%2 ? symbol('_') : '_',true);
+        churn(slots,done+1,covered);
+        open=true;
       }
     }
+    return open;
   }
 
   function tick(now:number) {
@@ -148,26 +151,30 @@ export function mountScramble(signal:AbortSignal):void {
     // a wheel that scrolls the page reports both; take whichever saw more
     const travel=Math.max(wheel,moved); wheel=moved=0;
     speed+=(travel/elapsed*1000-speed)*Math.min(1,elapsed/70);
-    if (speed>=idle) {
-      if (!groups.length) {engage(); step=0;}
-      phase+=speed*elapsed/1000/stride;
-      if (phase>=1) {
-        phase=Math.min(phase-1,1); since=0;
-        draw(step);
-        step=(step+1)%held;
+    peak=Math.max(speed,peak*Math.exp(-elapsed/1500));
+    if (groups.length && turn<0) {
+      if (speed<Math.max(floor,peak*ease)) {turn=0; coast=speed; since=beat;}
+      else {
+        phase+=speed*elapsed/1000/stride;
+        if (phase>=1) {phase=Math.min(phase-1,1); scramble(step++);}
       }
-    } else if (groups.length) {
-      // the scroll has stopped: skip what is left of the wipe and type the names back at a steady pace
-      since+=elapsed;
-      if (since>=beat) {
-        since=Math.min(since-beat,beat);
-        step=Math.max(step,churned);
-        draw(step);
-        if (step++>=typed) rest();
+    }
+    if (turn>=0 || !groups.length) {
+      // coast trails the speed on its way down, so the long tail of a flick never looks like a push
+      coast=speed>coast ? coast : coast+(speed-coast)*Math.min(1,elapsed/250);
+      if (speed>=start && speed>coast*push) {
+        if (!groups.length) {engage(); step=0;}
+        turn=-1; peak=speed; phase=1;
+      } else if (turn>=0) {
+        since+=elapsed;
+        if (since>=beat) {
+          since=Math.min(since-beat,beat);
+          if (!back(turn++)) {rest(); turn=-1;}
+        }
       }
     }
     if (groups.length || speed>=1) frame=requestAnimationFrame(tick);
-    else {frame=0; speed=0; phase=0;}
+    else {frame=0; speed=0; peak=0; coast=0; phase=0;}
   }
   const wake=()=>{if (!frame && ready()) {last=performance.now(); frame=requestAnimationFrame(tick);}};
 
