@@ -97,13 +97,16 @@ function named(role:Role):string {
   return `<span class="nm"><span class="nb">${mark}${text(first)}</span>${rest.length ? ' '+text(rest.join(' ')) : ''}</span>`;
 }
 
+// a place to find me: the whole row is one link, and the arrow at its right edge says it leaves the site
+const elsewhere=(href:string,label:string,handle:string)=>`<li class="item"><a class="go" href="${href}" target="_blank" rel="noopener noreferrer"><span class="name"><span class="u">${label}</span><span class="note">, ${handle}</span></span><span class="end arrow" aria-hidden="true"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l5-5M3.5 2.5h4v4"/></svg></span><span class="sr"> (opens in a new tab)</span></a></li>`;
+
 function home():string {
   const [now,before]=work;
   const roles=work.map(role=>`<li class="item"><span class="name">${text(role.name)}<span class="note">, ${text(role.title)}</span></span><span class="end">${text(role.when)}</span></li>`).join('');
   return `<div class="say">I’m <h1 tabindex="-1" aria-label="Zidan Kazi">${wave('Zidan Kazi')}</h1>, a junior at ${link('https://www.stevens.edu/','Stevens Institute of Technology')} studying Computer Science and Math. I’m building ${named(now)}, ${text(now.note)}. Before that I interned at ${named(before)}, working on ${text(before.note)}.</div>
 <div class="fine">
 ${section(1,'Work',`<ul class="list roles">${roles}</ul>`)}
-${section(2,'Elsewhere',`<ul class="list"><li class="item"><span class="name">${link('https://github.com/zidankazi','GitHub')}<span class="note">, ${link('https://github.com/zidankazi','@zidankazi','handle')}</span></span></li><li class="item"><span class="name">${link('https://monkeytype.com/profile/zidankazi','Monkeytype')}<span class="note">, ${link('https://monkeytype.com/profile/zidankazi','zidankazi','handle')}</span></span></li><li class="item"><span class="name"><a href="mailto:hi@zidankazi.com">Email</a><span class="note">, <button type="button" class="copy" data-copy="hi@zidankazi.com" aria-label="Copy email address"><span class="copy-text">hi@zidankazi.com</span><span class="copy-done" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Copied</span></button></span></span></li></ul>`)}
+${section(2,'Elsewhere',`<ul class="list">${elsewhere('https://github.com/zidankazi','GitHub','@zidankazi')}${elsewhere('https://monkeytype.com/profile/zidankazi','Monkeytype','zidankazi')}<li class="item"><a class="go copy" href="mailto:hi@zidankazi.com" data-copy="hi@zidankazi.com"><span class="name"><span class="u">Email</span><span class="note">, hi@zidankazi.com</span></span><span class="end swap" aria-hidden="true"><span class="copy-mail">write</span><span class="copy-text">copy</span><span class="copy-done"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>copied</span></span></a></li></ul>`)}
 ${section(3,'Outside',`<p class="soft">I like trying new foods. I play ${logo('/logos/league.png','League of Legends','league')}, and used to be <span class="sheen gold">Challenger</span> (top 300 out of 3,000,000). I also collect ${logo('/logos/cs2.jpg','CS2 skins','cs',true)}; right now I have a FN <span class="sheen steel">Damascus Steel Karambit</span> and MW Snow Leopards.</p>`)}
 ${section(4,'Listening',`<div id="now-playing" class="listening" aria-live="polite"><p class="soft">I listen to a lot of music.</p></div>`)}
 </div>`;
@@ -132,7 +135,7 @@ const pages=[['/','About'],['/writing','Writing'],['/projects','Projects']] as c
 const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Newsreader:ital,opsz,wght@1,6..72,200..800&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
 
 // the intro animation plays once per visit; moving between pages crossfades instead
-const boot=`<script>(()=>{const h=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;
+const boot=`<script>(()=>{const h=document.documentElement;h.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;
 
 function shell(path:string,title:string,description:string,body:string,script:string,stylesheet:string):string {
   const canonical=siteUrl+path.slice(1);

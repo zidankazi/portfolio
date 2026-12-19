@@ -73,7 +73,6 @@ a {
 .say a,
 .prose a,
 .name > a,
-a.handle,
 .posts a,
 .pager a {
   background:
@@ -87,7 +86,6 @@ a.handle,
 .say a:hover,
 .prose a:hover,
 .name > a:hover,
-a.handle:hover,
 .posts a:hover,
 .pager a:hover {
   background-size: 100% 1px, 100% 1px;
@@ -153,39 +151,106 @@ a.end:hover {
     opacity: 0.4;
   }
 }
+/* and so does reaching one with the keyboard */
+.list:has(.go:focus-visible) .item:not(:focus-within) {
+  opacity: 0.4;
+}
 
-/* copy the email in place: both labels share one grid cell so nothing shifts */
-.copy {
+/* elsewhere: a whole row is one thing to press, and its right edge says what pressing it does,
+   an arrow for a link that leaves the site and "copy" for the email address. pointing anywhere
+   on the row underlines the name, darkens the rest, and nudges the arrow on its way */
+.go {
   all: unset;
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 16px;
+  align-items: baseline;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.js .go.copy {
   cursor: copy;
-  display: inline-grid;
+}
+/* the email row says "write" when it can only open the mail app, and "copy" once scripts are running */
+.js .copy-mail,
+html:not(.js) .copy-text {
+  display: none;
+}
+.go:focus-visible {
+  outline: 1.5px solid var(--fg);
+  outline-offset: 2px;
   border-radius: 3px;
 }
-.copy > span {
+.go .u {
+  background: linear-gradient(currentColor, currentColor) var(--from, left) bottom / 0 1px no-repeat;
+  padding-bottom: 1px;
+  transition: background-size 420ms var(--ease);
+}
+.go .note,
+.go .end {
+  transition: color 200ms ease;
+}
+.go .end {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--faint);
+}
+.arrow svg {
+  width: 9px;
+  height: 9px;
+  overflow: visible;
+  transition: transform 300ms var(--ease);
+}
+.go:focus-visible .u {
+  background-size: 100% 1px;
+}
+.go:focus-visible :is(.note, .end) {
+  color: var(--fg);
+}
+.go:focus-visible .arrow svg {
+  transform: translate(1.5px, -1.5px);
+}
+@media (hover: hover) {
+  .go:hover .u {
+    background-size: 100% 1px;
+  }
+  .go:hover :is(.note, .end) {
+    color: var(--fg);
+  }
+  .go:hover .arrow svg {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+/* pressed: it answers at once, before anything else happens */
+.go:active {
+  opacity: 0.6;
+}
+/* copying the email: "copy" and "copied" share one grid cell so nothing shifts */
+.swap {
+  display: inline-grid;
+  justify-items: end;
+}
+.swap > span {
   grid-area: 1 / 1;
   transition:
     opacity 260ms var(--ease),
     filter 260ms var(--ease),
     transform 360ms var(--ease);
 }
-.copy-text {
-  transition: color 200ms ease;
-}
-.copy:hover .copy-text {
-  color: var(--fg);
-}
 .copy-done {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: #1f8a4c;
   opacity: 0;
   filter: blur(3px);
   transform: translateY(6px);
 }
 .copy-done svg {
-  width: 13px;
-  height: 13px;
+  width: 11px;
+  height: 11px;
   stroke-dasharray: 20;
   stroke-dashoffset: 20;
   transition: stroke-dashoffset 420ms var(--ease) 80ms;
@@ -936,14 +1001,6 @@ html.enter.split .g.whole {
   .fine .row:nth-last-child(2) {
     padding-bottom: 36px;
   }
-}
-
-/* the handle is a link too, quiet until you point at it */
-a.handle {
-  transition: color 160ms ease, background-size 380ms var(--ease);
-}
-a.handle:hover {
-  color: var(--fg);
 }
 
 @media (prefers-reduced-motion: reduce) {
