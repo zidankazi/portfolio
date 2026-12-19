@@ -136,8 +136,12 @@ function postPage(post:Post):string {
 const pages=[['/','About'],['/writing','Writing'],['/projects','Projects']] as const;
 const fonts='https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Newsreader:ital,opsz,wght@1,6..72,200..800&family=Schibsted+Grotesk:ital,wght@0,400..600;1,400&display=swap';
 
-// the intro animation plays once per visit; moving between pages crossfades instead
-const boot=`<script>(()=>{const h=document.documentElement;h.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');try{if(!sessionStorage.getItem('seen')){h.classList.add('enter');sessionStorage.setItem('seen','1')}}catch{h.classList.add('enter')}})()</script>`;
+// the intro animation plays when the site arrives fresh: on a first visit, after a new version
+// goes out, and on a hard reload. the sign of that is the stylesheet having come over the network
+// instead of out of the browser's cache (this script waits for the stylesheet, so its timing is
+// known by now). ordinary loads, reloads and new tabs skip it, and moving between pages crossfades.
+// if the browser won't say where the stylesheet came from, it plays once per tab instead
+const boot=`<script>(()=>{const h=document.documentElement;h.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.classList.add('motion');let f;try{const e=performance.getEntriesByType('resource').find(e=>/\\/assets\\/site-[^/]*\\.css$/.test(e.name));if(e)f=e.transferSize>e.encodedBodySize}catch{}if(f===undefined)try{f=!sessionStorage.getItem('seen');sessionStorage.setItem('seen','1')}catch{f=true}if(f)h.classList.add('enter')})()</script>`;
 
 function shell(path:string,title:string,description:string,body:string,script:string,stylesheet:string):string {
   const canonical=siteUrl+path.slice(1);

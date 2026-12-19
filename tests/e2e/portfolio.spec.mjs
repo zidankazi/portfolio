@@ -245,8 +245,10 @@ test('the page and text profile work without JavaScript',async({browser,request,
   await context.close();
 });
 
-test('on a first visit the words are printed in piece by piece, then the page is left as it was sent',async({page})=>{
+test('when the site arrives fresh the words are printed in piece by piece, then the page is left as it was sent',async({page,context})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  // intercepting requests turns the browser's cache off, and the cache is what this is about
+  await page.unrouteAll();
   await page.goto('/');
   await expect(page.locator('html')).toHaveClass(/split/);
   expect(await page.locator('.say .g').count()).toBeGreaterThan(200);
@@ -259,7 +261,7 @@ test('on a first visit the words are printed in piece by piece, then the page is
   // the name stays where it landed instead of coming in a second time
   expect(await page.locator('h1 .ch > span').first().evaluate(letter=>getComputedStyle(letter).animationName)).toBe('none');
   const printed=await page.locator('main').evaluate(main=>[main.innerText,main.querySelectorAll('*').length]);
-  // moving to another page and back does not play it again, and neither does a reload
+  // moving to another page and back does not play it again, and neither does a reload or a new tab
   await page.getByRole('link',{name:'Projects',exact:true}).click();
   await expect(page.getByRole('heading',{level:1,name:'Projects'})).toBeVisible();
   await page.getByRole('link',{name:'About',exact:true}).click();
@@ -270,6 +272,16 @@ test('on a first visit the words are printed in piece by piece, then the page is
   await expect(page.locator('html')).not.toHaveClass(/enter|split/);
   await expect(page.locator('.g')).toHaveCount(0);
   expect(await page.locator('main').evaluate(main=>[main.innerText,main.querySelectorAll('*').length])).toEqual(printed);
+  const tab=await context.newPage();
+  await tab.goto('/');
+  await expect(tab.locator('#clock')).toHaveText(/\d/);
+  await expect(tab.locator('html')).not.toHaveClass(/enter|split/);
+  await tab.close();
+  // a hard reload fetches everything again, and plays it again
+  const session=await context.newCDPSession(page);
+  await session.send('Page.reload',{ignoreCache:true});
+  await expect(page.locator('html')).toHaveClass(/enter/);
+  await expect(page.locator('html')).toHaveClass(/landed/);
   expect(errors).toEqual([]);
 });
 
