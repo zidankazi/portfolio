@@ -343,7 +343,9 @@ test('each elsewhere row is one target across its full width, and says what it d
   await expect(page.getByRole('link',{name:'GitHub, @zidankazi (opens in a new tab)'})).toHaveAttribute('href','https://github.com/zidankazi');
   await expect(page.getByRole('link',{name:'Monkeytype, zidankazi (opens in a new tab)'})).toHaveAttribute('href','https://monkeytype.com/profile/zidankazi');
   await expect(page.getByRole('button',{name:'Copy email address, hi@zidankazi.com'})).toBeVisible();
-  await expect(page.locator('#elsewhere .copy-text')).toHaveText('copy');
+  await expect(page.locator('#elsewhere .copy-text svg')).toBeVisible();
+  // nothing for the browser to show as a mail link in the corner of the window
+  expect(await page.locator('#elsewhere .copy').getAttribute('href')).toBeNull();
   await expect(page.locator('#elsewhere .copy-mail')).toBeHidden();
   if(info.project.name==='desktop') {
     // pointing at the far end of a row, away from the words, still lights the whole row

@@ -157,7 +157,7 @@ a.end:hover {
 }
 
 /* elsewhere: a whole row is one thing to press, and its right edge says what pressing it does,
-   an arrow for a link that leaves the site and "copy" for the email address. pointing anywhere
+   an arrow for a link that leaves the site and two sheets of paper for copying the email address. pointing anywhere
    on the row underlines the name, darkens the rest, and nudges the arrow on its way */
 .go {
   all: unset;
@@ -173,7 +173,8 @@ a.end:hover {
 .js .go.copy {
   cursor: copy;
 }
-/* the email row says "write" when it can only open the mail app, and "copy" once scripts are running */
+/* the email row shows the arrow when it can only open the mail app, and two sheets of paper, for
+   copying, once scripts are running */
 .js .copy-mail,
 html:not(.js) .copy-text {
   display: none;
@@ -227,10 +228,16 @@ html:not(.js) .copy-text {
 .go:active {
   opacity: 0.6;
 }
-/* copying the email: "copy" and "copied" share one grid cell so nothing shifts */
+/* copying the email: the two sheets and "copied" share one grid cell so nothing shifts */
 .swap {
   display: inline-grid;
   justify-items: end;
+  align-items: baseline;
+}
+.copy-text svg {
+  width: 10px;
+  height: 10px;
+  overflow: visible;
 }
 .swap > span {
   grid-area: 1 / 1;
@@ -243,6 +250,7 @@ html:not(.js) .copy-text {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  line-height: 1;
   color: #1f8a4c;
   opacity: 0;
   filter: blur(3px);

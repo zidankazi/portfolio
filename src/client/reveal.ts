@@ -5,7 +5,7 @@
 // as the server sent it
 
 // these come in as one piece: pictures, and words that already paint themselves with a background
-const whole='img, .sheen, .arrow';
+const whole='img, .sheen, .arrow, .swap';
 // these are left alone: a label that is hidden until used, and the waiting shimmer
 const skipped='.copy-done, .shimmer';
 
